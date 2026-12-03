@@ -13,43 +13,17 @@ class _CustomErrorDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // checkmark
-        SvgPicture.asset(
-          AppUiIcon.error,
-          height: 72,
-          width: 72,
-          fit: BoxFit.contain,
-        ),
-        const SizedBox(height: 15),
-
-        // title
-        Text(
-          title == null ? "Error" : title!,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 20),
-
-        // body
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 30),
-          child: Text(
-            info,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          child: AppButton(
-            text: okayButtonText ?? "Okay",
-            onPressed: onPressedOkayButton,
-            variant: AppButtonVariant.danger,
-          ),
+    return _DialogBody(
+      icon: Icons.error_outline_rounded,
+      tint: KuduColors.danger,
+      title: title ?? "Something went wrong",
+      info: info,
+      actions: [
+        KuduButton(
+          label: okayButtonText ?? "Okay",
+          size: KuduButtonSize.md,
+          variant: KuduButtonVariant.dark,
+          onPressed: onPressedOkayButton,
         ),
       ],
     );

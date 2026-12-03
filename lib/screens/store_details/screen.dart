@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'dart:io';
 
 import 'package:date_format/date_format.dart';
@@ -6,17 +7,13 @@ import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kudu/models/get_store_model.dart';
-import 'package:kudu/models/store.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/images.dart';
 import 'package:kudu/app/routes/routes.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 import 'package:kudu/providers/store_viewmodel.dart';
 import 'package:kudu/screens/dashboard_layout/screens/my_store/screen.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
-import '../../models/get_product_model.dart';
 import '../../models/home/delivery_options_model.dart';
 part 'widgets/logo_container.dart';
 part 'widgets/information_container.dart';
@@ -56,27 +53,20 @@ class _StoreDetailsScreenState extends State<StoreDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8F9),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Store Details",
-            maxLines: 1, style: TextStyle(fontSize: 16)),
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: widget.store.name ?? "Store details",
+        subtitle: "Store details",
         actions: [
-          TextButton(
-            onPressed: () {
-              _openBottomSheet(context, widget.store);
-            },
-            child: const Text(
-              "Edit",
-              style: TextStyle(fontSize: 14, color: AppUiColor.textBlue),
-            ),
-          )
+          KuduAppBarAction(
+            icon: Icons.edit_outlined,
+            tooltip: "Edit store",
+            onPressed: () => _openBottomSheet(context, widget.store),
+          ),
         ],
       ),
       body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(22, 15, 22, 10),
+          minimum: const EdgeInsets.fromLTRB(20, 4, 20, 10),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,10 +75,21 @@ class _StoreDetailsScreenState extends State<StoreDetailsScreen> {
                   store: widget.store,
                 ),
                 const SizedBox(height: 18),
+                KuduButton(
+                  label: "Manage products · $numberOfProducts",
+                  leadingIcon: Icons.inventory_2_outlined,
+                  onPressed: () async {
+                    await StoreProductsScreenRoute(widget.store).push(context);
+                    getStoreCount();
+                  },
+                ),
+                const SizedBox(height: 24),
+                const KuduSectionHeader(title: "Overview"),
+                const SizedBox(height: 12),
                 _InformationContainer(basic()),
-                const SizedBox(height: 38),
-                const Text("Location", style: TextStyle(fontSize: 16)),
-                const SizedBox(height: 18),
+                const SizedBox(height: 24),
+                const KuduSectionHeader(title: "Location"),
+                const SizedBox(height: 12),
                 _InformationContainer(location()),
               ],
             ),
@@ -155,11 +156,13 @@ class _StoreDetailsScreenState extends State<StoreDetailsScreen> {
 _openBottomSheet(BuildContext context, GetStoreModel store) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
-    isScrollControlled: true, // To ensure content is visible with keyboard
+    useRootNavigator: true,
+    backgroundColor: KuduColors.surface,
+    barrierColor: KuduColors.scrim,
+    isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
-        top: Radius.circular(30),
+        top: Radius.circular(KuduRadii.xxl),
       ),
     ),
     builder: (context) {

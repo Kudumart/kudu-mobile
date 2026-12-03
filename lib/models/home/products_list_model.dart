@@ -51,6 +51,7 @@ class ProductData {
       this.price, 
       this.discountPrice, 
       this.imageUrl, 
+      this.video,
       this.additionalImages, 
       this.warranty, 
       this.returnPolicy, 
@@ -82,6 +83,7 @@ class ProductData {
     price = json['price'];
     discountPrice = json['discount_price'];
     imageUrl = json['image_url'] ?? json['image'];
+    video = json['video'] != null && json['video'].toString() != 'null' ? json['video'].toString() : null;
     additionalImages = json['additional_images'] != null ? (json['additional_images'] as List).map((i) => i.toString()).toList() : (json['additionalImages'] != null ? (json['additionalImages'] as List).map((i) => i.toString()).toList() : null);
     warranty = json['warranty'];
     returnPolicy = json['return_policy'];
@@ -130,6 +132,7 @@ class ProductData {
   String? price;
   String? discountPrice;
   String? imageUrl;
+  String? video;
   List<String>? additionalImages;
   String? warranty;
   String? returnPolicy;
@@ -199,6 +202,7 @@ class ProductData {
     map['price'] = price;
     map['discount_price'] = discountPrice;
     map['image_url'] = imageUrl;
+    map['video'] = video;
     map['additional_images'] = jsonEncode(additionalImages ?? []);
     map['warranty'] = warranty;
     map['return_policy'] = returnPolicy;

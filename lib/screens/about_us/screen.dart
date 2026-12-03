@@ -1,36 +1,43 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:kudu/core/constants.dart';
+import 'package:kudu/core/design_system/design_system.dart';
+import 'package:kudu/core/shared_widgets/kudu_document_view.dart';
 import 'package:kudu/core/images.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 
 class AboutUsScreen extends StatelessWidget {
   const AboutUsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        forceMaterialTransparency: true,
-        backgroundColor: Colors.white,
-        title: const Text(
-          "About us",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+    return KuduDocumentView(
+      title: "About KuduMart",
+      eyebrow: "Our story",
+      icon: Icons.info_outline_rounded,
+      markdown: _content,
+      header: Container(
+        height: 170,
+        decoration: BoxDecoration(
+          borderRadius: KuduRadii.circular(KuduRadii.xl),
+          image: const DecorationImage(
+            image: AssetImage(AppUiImage.heroShop),
+            fit: BoxFit.cover,
+            alignment: Alignment.centerRight,
+          ),
+        ),
+        padding: const EdgeInsets.all(20),
+        alignment: Alignment.bottomLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const KuduEyebrowLabel("About us", color: KuduColors.primaryLight),
+            const SizedBox(height: 6),
+            Text(
+              "Connecting sellers\nand buyers, simply.",
+              style: KuduTypography.headlineLarge.copyWith(color: Colors.white),
+            ),
+          ],
         ),
       ),
-      body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 25,
-              UiConstant.horizontalPadding, 10),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                Image.asset(AppUiImage.kuduLogo),
-                const SizedBox(height: 20),
-                const MarkdownBody(data: _content)
-              ],
-            ),
-          )),
     );
   }
 

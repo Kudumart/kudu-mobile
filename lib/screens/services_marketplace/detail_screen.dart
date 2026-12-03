@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/shared_widgets/app_image.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../models/services/service_models.dart';
 import '../../providers/home_provider.dart';
 
@@ -37,13 +37,12 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Service Details", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        leading: AppBackButton(onPressed: () => Navigator.of(context).pop()),
+        backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Service details",
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const KuduLoader()
           : service == null
               ? const Center(child: Text("Service not found"))
               : SafeArea(
@@ -67,7 +66,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         const SizedBox(height: 15),
                         Text(
                           service?.title ?? "",
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: KuduColors.ink),
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -92,7 +91,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 "₦${service?.price}",
-                                style: const TextStyle(fontSize: 14, color: Colors.grey, decoration: TextDecoration.lineThrough),
+                                style: const TextStyle(fontSize: 14, color: KuduColors.muted, decoration: TextDecoration.lineThrough),
                               ),
                             ] else ...[
                               Text(
@@ -111,7 +110,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         const SizedBox(height: 15),
                         const Text(
                           "Description",
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: KuduColors.ink),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -141,7 +140,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         const SizedBox(height: 15),
                         const Text(
                           "Provider",
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: KuduColors.ink),
                         ),
                         const SizedBox(height: 10),
                         Row(
@@ -165,11 +164,11 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                                   children: [
                                     Text(
                                       service?.provider?.name ?? "",
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black),
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: KuduColors.ink),
                                     ),
                                     if (service?.provider?.isVerified == true) ...[
                                       const SizedBox(width: 4),
-                                      const Icon(Icons.verified, size: 14, color: Colors.green),
+                                      const Icon(Icons.verified, size: 14, color: KuduColors.success),
                                     ],
                                   ],
                                 ),

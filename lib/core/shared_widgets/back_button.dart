@@ -1,23 +1,20 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 
-import 'package:go_router/go_router.dart';
-
+/// Legacy alias — renders the unified round [KuduBackButton].
 class AppBackButton extends StatelessWidget {
   final Function()? onPressed;
   const AppBackButton({this.onPressed, super.key});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-        onTap: onPressed ?? context.pop,
-        child: IconButton(
-          padding: const EdgeInsets.fromLTRB(0, 10, 5, 8),
-          onPressed: onPressed ?? context.pop,
-          icon: const Icon(
-            CupertinoIcons.arrow_left,
-            size: 22,
-          ),
-        ));
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: Center(
+        child: KuduBackButton(
+          onPressed: onPressed == null ? null : () => onPressed!(),
+        ),
+      ),
+    );
   }
 }

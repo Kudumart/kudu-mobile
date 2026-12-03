@@ -1,17 +1,11 @@
-import 'package:date_format/date_format.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:kudu/core/colors.dart';
-import 'package:kudu/core/shared_widgets/divider.dart';
-import 'package:kudu/core/shared_widgets/loading_indicator.dart';
+import 'package:intl/intl.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/home/notifications_model.dart';
 import '../../models/notification.dart';
-import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../providers/home_provider.dart';
 
 part 'widgets/notification_data_card.dart';
@@ -24,74 +18,95 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  bool loading = false;
+  bool loading = true;
   List<NotificationDataFromApi> notifications = [];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      fetchNotifications();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => fetchNotifications());
   }
 
   Future<void> fetchNotifications() async {
-    if(mounted){
-      setState(() {
-        loading = true;
-      });
-    }
-    var response = await Provider.of<HomeViewModel>(context, listen: false).fetchNotifications();
-    notifications = response?.data ?? [];
-    if(mounted){
-      setState(() {
-        loading = false;
-      });
-    }
+    var response = await Provider.of<HomeViewModel>(context, listen: false)
+        .fetchNotifications();
+    if (!mounted) return;
+    setState(() {
+      notifications = response?.data ?? [];
+      loading = false;
+    });
+  }
+
+  String _bucket(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(day).inDays;
+    if (diff <= 0) return "Today";
+    if (diff == 1) return "Yesterday";
+    if (diff < 7) return "This week";
+    return "Earlier";
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          scrolledUnderElevation: 0,
-          leading: const AppBackButton(),
-          titleSpacing: 0,
-          title: const Text("Notifications",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-          centerTitle: false,
-          forceMaterialTransparency: true,
-          actions: [
-            // IconButton(
-            //     onPressed: () {},
-            //     icon: const Icon(
-            //       CupertinoIcons.ellipsis_vertical,
-            //     ))
-          ],
-        ),
-        body: Builder(
-          builder: (context) {
-            if (loading) {
-              return const AppLoadingIndicator();
-            }
-            return Padding(
-              padding: const EdgeInsets.only(left: UiConstant.horizontalPadding,right: UiConstant.horizontalPadding),
-              child: ListView.separated(
-                itemBuilder: (_, index) => _NotificationDataCard(NotificationData(
-                  id: notifications[index].id ?? "",
-                  content: notifications[index].message ?? "No Content",
-                  title: notifications[index].title ?? "No Title",
-                  created: DateTime.tryParse(notifications[index].createdAt ?? "") ?? DateTime.now(),
-                  isRead: true,
-                )),
-                separatorBuilder: (_, __) =>
-                const CustomDivider(withoutMargin: true),
-                itemCount: notifications.length,
-              ),
-            );
-          }
+    final items = notifications
+        .map((n) => NotificationData(
+              id: n.id ?? "",
+              content: n.message ?? "",
+              title: n.title ?? "Update",
+              created:
+                  DateTime.tryParse(n.createdAt ?? "")?.toLocal() ?? DateTime.now(),
+              isRead: true,
+            ))
+        .toList()
+      ..sort((a, b) => b.created.compareTo(a.created));
+
+    final children = <Widget>[];
+    String? last;
+    for (final n in items) {
+      final b = _bucket(n.created);
+      if (b != last) {
+        children.add(Padding(
+          padding: EdgeInsets.only(top: last == null ? 0 : 18, bottom: 10, left: 4),
+          child: Text(b.toUpperCase(),
+              style: KuduTypography.eyebrow
+                  .copyWith(color: KuduColors.muted, fontSize: 10.5)),
         ));
+        last = b;
+      }
+      children
+        ..add(_NotificationDataCard(n))
+        ..add(const SizedBox(height: 10));
+    }
+
+    return Scaffold(
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Notifications",
+        subtitle: items.isEmpty ? null : "${items.length} updates",
+      ),
+      body: loading
+          ? const KuduLoader(message: "Fetching updates…")
+          : RefreshIndicator(
+              color: KuduColors.primary,
+              onRefresh: fetchNotifications,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics()),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                children: items.isEmpty
+                    ? const [
+                        KuduIllustratedState(
+                          illustration: AppUiImage.illoBag,
+                          title: "You're all caught up",
+                          message:
+                              "Order updates, bid alerts and messages from sellers will appear here.",
+                        ),
+                      ]
+                    : children,
+              ),
+            ),
+    );
   }
 }

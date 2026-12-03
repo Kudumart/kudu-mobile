@@ -240,10 +240,10 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFF3F4F6)),
+                    border: Border.all(color: KuduColors.surfaceMuted),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
+                        color: KuduColors.ink.withOpacity(0.03),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -272,7 +272,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                                   style: const TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF111827),
+                                    color: KuduColors.ink,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -280,7 +280,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFECFDF5),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: KuduRadii.circular(KuduRadii.lg),
                                     border: Border.all(color: const Color(0xFFA7F3D0)),
                                   ),
                                   child: const Text(
@@ -293,7 +293,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                             const SizedBox(height: 3),
                             const Text(
                               "Launch your storefront on Kudumart to start receiving orders & offers.",
-                              style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                              style: TextStyle(fontSize: 12, color: KuduColors.muted),
                             ),
                           ],
                         ),
@@ -336,7 +336,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                         child: AppButton(
                           text: "Back",
                           variant: AppButtonVariant.secondary,
-                          icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Color(0xFF1F2937)),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 16, color: KuduColors.ink),
                           onPressed: () {
                             setState(() => _currentStep--);
                           },
@@ -373,7 +373,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                 Center(
                   child: TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text("Cancel & Go Back", style: TextStyle(color: Colors.grey, fontSize: 13)),
+                    child: const Text("Cancel & Go Back", style: TextStyle(color: KuduColors.muted, fontSize: 13)),
                   ),
                 ),
                 const SizedBox(height: 30),
@@ -397,7 +397,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: KuduColors.border),
       ),
       child: Row(
         children: List.generate(steps.length, (index) {
@@ -419,8 +419,8 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                     height: 26,
                     decoration: BoxDecoration(
                       color: isCompleted
-                          ? const Color(0xFF10B981)
-                          : (isActive ? AppUiColor.primary : const Color(0xFFF3F4F6)),
+                          ? KuduColors.success
+                          : (isActive ? AppUiColor.primary : KuduColors.surfaceMuted),
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -431,7 +431,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: isActive ? Colors.white : const Color(0xFF6B7280),
+                                color: isActive ? Colors.white : KuduColors.muted,
                               ),
                             ),
                     ),
@@ -446,7 +446,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                            color: isActive ? AppUiColor.primary : (isCompleted ? const Color(0xFF111827) : const Color(0xFF9CA3AF)),
+                            color: isActive ? AppUiColor.primary : (isCompleted ? KuduColors.ink : KuduColors.muted),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -473,14 +473,14 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1F2937), Color(0xFF111827)],
+          colors: [KuduColors.ink, KuduColors.ink],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: KuduColors.ink.withOpacity(0.12),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -497,7 +497,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF9CA3AF),
+                  color: KuduColors.muted,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -529,7 +529,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                 height: 44,
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: KuduRadii.circular(KuduRadii.lg),
                   border: Border.all(color: Colors.white.withOpacity(0.2)),
                 ),
                 child: Center(
@@ -571,7 +571,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                           const SizedBox(width: 8),
                           Text(
                             "• $_selectedName",
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF9CA3AF)),
+                            style: const TextStyle(fontSize: 11.5, color: KuduColors.muted),
                           ),
                         ],
                       ],
@@ -590,9 +590,9 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: KuduColors.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: KuduColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -603,7 +603,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
               SizedBox(width: 8),
               Text(
                 "Vendor Onboarding Tips",
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: KuduColors.ink),
               ),
             ],
           ),
@@ -622,7 +622,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.check_circle_outline_rounded, size: 15, color: Color(0xFF10B981)),
+        const Icon(Icons.check_circle_outline_rounded, size: 15, color: KuduColors.success),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -650,7 +650,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
         const SizedBox(height: 4),
         const Text(
           "This name will be displayed on all your product listings and vendor storefront.",
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
+          style: TextStyle(fontSize: 11.5, color: KuduColors.muted),
         ),
         const SizedBox(height: 16),
         CustomCurrencyDropdownField(
@@ -669,7 +669,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
         const SizedBox(height: 4),
         const Text(
           "All your listed product prices and customer payouts will be processed in this currency.",
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
+          style: TextStyle(fontSize: 11.5, color: KuduColors.muted),
         ),
         const SizedBox(height: 16),
         _CustomOutlinedTextField(
@@ -682,7 +682,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
         const SizedBox(height: 4),
         const Text(
           "Helpful landmark instructions so buyers or courier dispatch riders can easily locate your store.",
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
+          style: TextStyle(fontSize: 11.5, color: KuduColors.muted),
         ),
       ],
     );
@@ -755,7 +755,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
           children: [
             const Text(
               "Quick Schedule Presets (Tap to apply):",
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF374151)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: KuduColors.ink),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -809,7 +809,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
               onPressed: _addDeliveryOption,
               text: "+ Add Delivery Zone",
               variant: AppButtonVariant.outline,
-              icon: const Icon(Icons.add_rounded, size: 18, color: Color(0xFF374151)),
+              icon: const Icon(Icons.add_rounded, size: 18, color: KuduColors.ink),
               isFullWidth: true,
             ),
           ],
@@ -826,7 +826,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: const Color(0xFFFFF7ED),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
           border: Border.all(color: const Color(0xFFFFEDD5)),
         ),
         child: Text(
@@ -847,10 +847,10 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: KuduColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: KuduColors.ink.withOpacity(0.03),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -880,13 +880,13 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF111827),
+                        color: KuduColors.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                      style: const TextStyle(fontSize: 12, color: KuduColors.muted),
                     ),
                   ],
                 ),
@@ -894,7 +894,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: Color(0xFFF3F4F6)),
+          const Divider(height: 1, color: KuduColors.surfaceMuted),
           const SizedBox(height: 16),
           ...children,
         ],
@@ -907,9 +907,9 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: KuduColors.surfaceMuted,
+        borderRadius: KuduRadii.circular(KuduRadii.lg),
+        border: Border.all(color: KuduColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -936,7 +936,7 @@ class _CreateStoreFormsState extends State<CreateStoreForms> {
                   const SizedBox(width: 8),
                   Text(
                     "Delivery Zone ${index + 1}",
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF374151)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: KuduColors.ink),
                   ),
                 ],
               ),
@@ -1224,7 +1224,7 @@ class _DeliveryAreaPickerState extends State<_DeliveryAreaPicker> {
         if (_scope == 'country' && hasCountry) ...[
           const SizedBox(height: 8),
           Text("This rate applies to every customer address in ${_v['country']}.",
-              style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+              style: const TextStyle(fontSize: 11, color: KuduColors.muted)),
         ],
         if (_scope != 'country') ...[
           const SizedBox(height: 12),
@@ -1242,7 +1242,7 @@ class _DeliveryAreaPickerState extends State<_DeliveryAreaPicker> {
         if (_scope == 'state' && hasState) ...[
           const SizedBox(height: 8),
           Text("This rate applies to all cities in ${_v['state']}.",
-              style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+              style: const TextStyle(fontSize: 11, color: KuduColors.muted)),
         ],
         if (_scope == 'city') ...[
           const SizedBox(height: 12),

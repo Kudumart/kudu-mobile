@@ -43,25 +43,36 @@ class _IntlPhoneNumberFieldState extends State<IntlPhoneNumberField> {
       autovalidateMode: AutovalidateMode.onUnfocus,
       flagsButtonPadding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
       flagsButtonMargin: const EdgeInsets.fromLTRB(0, 0, 8, 0),
+      style: KuduTypography.bodyLarge
+          .copyWith(color: KuduColors.ink, fontSize: 14.5),
+      dropdownTextStyle: KuduTypography.titleMedium,
       decoration: InputDecoration(
-          constraints: const BoxConstraints(minHeight: 47, maxHeight: 67),
-          hintText: widget.hintText ?? "Enter phone number",
-          hintStyle: const TextStyle(
-              fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
-          filled: true,
-          fillColor: AppUiColor.buttonFillGrey200,
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(9.0),
-            borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(9.0),
-            borderSide: const BorderSide(color: Colors.blue),
-          )),
-      dropdownDecoration: BoxDecoration(
-          border: Border.all(color: AppUiColor.borderline),
-          borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(12), bottomLeft: Radius.circular(12))),
+        hintText: widget.hintText ?? "Enter phone number",
+        hintStyle: KuduTypography.bodyMedium
+            .copyWith(color: KuduColors.muted, fontSize: 14.5),
+        filled: true,
+        fillColor: KuduColors.surfaceMuted,
+        counterText: "",
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: KuduRadii.circular(KuduRadii.xxl),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: KuduRadii.circular(KuduRadii.xxl),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: KuduRadii.circular(KuduRadii.xxl),
+          borderSide: const BorderSide(color: KuduColors.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: KuduRadii.circular(KuduRadii.xxl),
+          borderSide: const BorderSide(color: KuduColors.danger, width: 1.3),
+        ),
+      ),
+      dropdownDecoration: const BoxDecoration(),
       invalidNumberMessage: "Invalid phone number",
       showCountryFlag: true,
       onSaved: widget.onSaved,

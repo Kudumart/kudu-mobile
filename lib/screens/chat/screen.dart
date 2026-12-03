@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/screens/chat/controller/controller.dart';
 import 'package:kudu/core/shared_widgets/avatar.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/chat/conversation_list.dart' as conversation_list;
@@ -44,7 +44,7 @@ class _ChatScreenState extends State<ChatScreen> {
     chatViewModel = Provider.of<ChatViewModel>(context, listen: false);
 
     counterpartMessageViewBubbleColor = Colors.white;
-    currentUserMessageViewBubbleColor = const Color(0xFFFFF7ED);
+    currentUserMessageViewBubbleColor = KuduColors.primarySoft;
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _fetchMessages(showLoading: true);
@@ -189,24 +189,19 @@ class _ChatScreenState extends State<ChatScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         resizeToAvoidBottomInset: true,
-        backgroundColor: const Color(0xFFF9FAFB),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0.5,
-          leading: const AppBackButton(),
-          titleSpacing: 0,
-          centerTitle: false,
-          title: _AppBarTitle(
+        backgroundColor: KuduColors.cream,
+        appBar: KuduAppBar(
+        titleWidget: _AppBarTitle(
             counterpartAvatarUrl: getUserAvatar,
             counterpartName: userDisplayName,
             productName: productName,
           ),
-        ),
+      ),
         body: Column(
           children: [
             Expanded(
               child: _isLoading && _messages.isEmpty
-                  ? const Center(child: CircularProgressIndicator(color: AppUiColor.primary, strokeWidth: 2.5))
+                  ? const KuduLoader()
                   : _messages.isEmpty
                       ? Center(
                           child: Column(
@@ -223,12 +218,12 @@ class _ChatScreenState extends State<ChatScreen> {
                               const SizedBox(height: 12),
                               const Text(
                                 "No messages yet",
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KuduColors.ink),
                               ),
                               const SizedBox(height: 4),
                               const Text(
                                 "Send a message below to start the conversation.",
-                                style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                style: TextStyle(fontSize: 13, color: KuduColors.muted),
                               ),
                             ],
                           ),
@@ -259,6 +254,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   sent: (DateTime.tryParse(currentMessage.createdAt ?? "") ?? DateTime.now()).toLocal(),
                                   color: isSentByThisUser ? currentUserMessageViewBubbleColor : counterpartMessageViewBubbleColor,
                                   seen: currentMessage.isRead ?? false,
+                                  sending: (currentMessage.id ?? "").startsWith("temp_"),
                                 ),
                               ],
                             );

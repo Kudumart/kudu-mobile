@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'dart:io';
 
 import 'package:date_format/date_format.dart';
@@ -12,7 +12,6 @@ import 'package:kudu/models/enums_and_extensions.dart';
 import 'package:kudu/core/utils/input_validators.dart';
 import 'package:kudu/models/get_categories_model.dart';
 import 'package:kudu/models/get_product_model.dart';
-import 'package:kudu/models/get_store_model.dart';
 import 'package:kudu/providers/store_viewmodel.dart';
 import 'package:kudu/screens/add_product/widgets/custom_category_dropdown.dart';
 import 'widgets/ai_product_creator_modal.dart';
@@ -22,8 +21,6 @@ import 'package:kudu/core/shared_widgets/app_button.dart';
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/shared_widgets/app_image.dart';
-import '../../core/shared_widgets/back_button.dart';
-import 'package:http/http.dart' as http;
 
 import '../../providers/home_provider.dart';
 
@@ -87,6 +84,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String? _condition;
 
   List<String> _imageUrls = [];
+  File? _selectedVideoFile;
+  String? _uploadedVideoUrl;
+  bool _isUploadingVideo = false;
   // final List<String> _additionalImageUrls = [];
 
   bool _isUploading = false;
@@ -224,6 +224,57 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
+  Future<void> _pickAuctionVideo() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 2),
+      );
+      if (picked == null) return;
+      final file = File(picked.path);
+      final bytes = await file.length();
+      if (bytes > 50 * 1024 * 1024) {
+        if (mounted) {
+          AppUiOverlay().showErrorSnackbarMessage(
+            context,
+            message: 'Video must be 50MB or smaller.',
+          );
+        }
+        return;
+      }
+      setState(() {
+        _selectedVideoFile = file;
+        _isUploadingVideo = true;
+      });
+      final uploadedUrl = await Provider.of<StoreViewModel>(context, listen: false)
+          .uploadAuctionVideo(file);
+      if (!mounted) return;
+      setState(() => _isUploadingVideo = false);
+      if (uploadedUrl != null) {
+        setState(() => _uploadedVideoUrl = uploadedUrl);
+        AppUiOverlay().showSuccessSnackbarMessage(
+          context,
+          message: 'Auction video uploaded.',
+        );
+      } else {
+        setState(() => _selectedVideoFile = null);
+        AppUiOverlay().showErrorSnackbarMessage(
+          context,
+          message: 'Could not upload video. Please try again.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isUploadingVideo = false);
+        AppUiOverlay().showErrorSnackbarMessage(
+          context,
+          message: 'Could not pick video.',
+        );
+      }
+    }
+  }
+
   Future<void> _submitProduct() async {
     if (_formKey.currentState!.validate()) {
       if (_uploadedUrls.isEmpty && _imageUrls.isNotEmpty) {
@@ -250,6 +301,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               specification: _specificationController.text,
               price: _priceController.text,
               imageUrl: mainImage,
+              videoUrl: _uploadedVideoUrl,
               additionalImages: _uploadedUrls.isNotEmpty ? _uploadedUrls : [mainImage],
               maxBidsPerUser: _maxBidController.text,
               bidIncrement: _bidIncrementController.text,
@@ -295,6 +347,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               specification: _specificationController.text,
               price: _priceController.text,
               imageUrl: mainImage,
+              videoUrl: _uploadedVideoUrl,
               additionalImages: _uploadedUrls.isNotEmpty ? _uploadedUrls : [mainImage],
               maxBidsPerUser: _maxBidController.text,
               bidIncrement: _bidIncrementController.text,
@@ -444,7 +497,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       "Upload a photo to auto-fill title, description & price",
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: KuduColors.muted,
                       ),
                     ),
                   ],
@@ -485,18 +538,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: Consumer<StoreViewModel>(builder: (context, model, child) {
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.white,
-            leading: const AppBackButton(),
-            titleSpacing: 0,
-            title: Text(
-              widget.isEditing ? (isAuctionProduct ? "Edit Auction Product" :"Edit Product") : "Add Product",
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-            centerTitle: false,
-          ),
+        backgroundColor: KuduColors.cream,
+          appBar: KuduAppBar(
+        title: widget.isEditing
+            ? (isAuctionProduct ? "Edit auction listing" : "Edit product")
+            : "New listing",
+        subtitle: widget.isEditing
+            ? "Update details buyers will see"
+            : "Add photos, price and details",
+      ),
           body: Container(
-            color: Colors.grey.withAlpha(30),
+            color: KuduColors.muted.withAlpha(30),
             child: SafeArea(
               child: Form(
                   key: _formKey,
@@ -622,7 +674,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                               const Text(
                                   "Click to select at least one image of the product you want to add",
                                   style: TextStyle(
-                                      fontSize: 12, color: Color(0xFF939393))),
+                                      fontSize: 12, color: KuduColors.muted)),
                               const SizedBox(height: 15),
                               CustomOutlinedTextField(
                                 label: "Name",
@@ -842,7 +894,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                                   colorScheme: const ColorScheme.light(
                                                     primary: AppUiColor.primary,
                                                     onPrimary: Colors.white,
-                                                    onSurface: Colors.black,
+                                                    onSurface: KuduColors.ink,
                                                   ),
                                                 ),
                                                 child: child!,
@@ -860,7 +912,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                                     colorScheme: const ColorScheme.light(
                                                       primary: AppUiColor.primary,
                                                       onPrimary: Colors.white,
-                                                      onSurface: Colors.black,
+                                                      onSurface: KuduColors.ink,
                                                     ),
                                                   ),
                                                   child: child!,
@@ -898,7 +950,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                                   colorScheme: const ColorScheme.light(
                                                     primary: AppUiColor.primary,
                                                     onPrimary: Colors.white,
-                                                    onSurface: Colors.black,
+                                                    onSurface: KuduColors.ink,
                                                   ),
                                                 ),
                                                 child: child!,
@@ -916,7 +968,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                                     colorScheme: const ColorScheme.light(
                                                       primary: AppUiColor.primary,
                                                       onPrimary: Colors.white,
-                                                      onSurface: Colors.black,
+                                                      onSurface: KuduColors.ink,
                                                     ),
                                                   ),
                                                   child: child!,
@@ -935,6 +987,66 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                       ),
                                     ),
                                   ],
+                                ),
+                                const SizedBox(height: 18),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: KuduRadii.circular(KuduRadii.lg),
+                                    border: Border.all(color: KuduColors.border),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Showcase Video (Optional)',
+                                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Add a 15–60s video (MP4/MOV, up to 50MB) showing the item in action.',
+                                        style: TextStyle(fontSize: 12, color: KuduColors.muted),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      if (_isUploadingVideo)
+                                        const Row(
+                                          children: [
+                                            SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                                            SizedBox(width: 10),
+                                            Text('Uploading video...', style: TextStyle(fontSize: 13)),
+                                          ],
+                                        )
+                                      else if (_uploadedVideoUrl != null && _uploadedVideoUrl!.isNotEmpty)
+                                        Row(
+                                          children: [
+                                            const Icon(Icons.check_circle, color: KuduColors.success, size: 18),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                _selectedVideoFile?.path.split('/').last ?? 'Video attached',
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: () => setState(() {
+                                                _selectedVideoFile = null;
+                                                _uploadedVideoUrl = null;
+                                              }),
+                                              child: const Text('Remove', style: TextStyle(color: KuduColors.danger)),
+                                            ),
+                                          ],
+                                        )
+                                      else
+                                        OutlinedButton.icon(
+                                          onPressed: _pickAuctionVideo,
+                                          icon: const Icon(Icons.videocam_outlined, size: 18),
+                                          label: const Text('Choose Auction Video'),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),

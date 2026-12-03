@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kudu/models/order_summary.dart';
 import 'package:kudu/core/colors.dart';
@@ -8,7 +9,6 @@ import 'package:kudu/core/shared_widgets/divider.dart';
 import 'package:kudu/core/utils/price_formatter.dart';
 
 import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 
 part 'widgets/order_summary.dart';
 part 'widgets/delivery_address.dart';
@@ -30,15 +30,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: Scaffold(
-          appBar: AppBar(
-            title: const Text(
-              "Checkout",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-            centerTitle: false,
-            titleSpacing: 0,
-            leading: const AppBackButton(),
-          ),
+        backgroundColor: KuduColors.cream,
+          appBar: KuduAppBar(
+        title: "Checkout",
+      ),
           bottomNavigationBar:
               ElevatedButtonAsButtonNavBar(text: "Checkout", onPressed: () {}),
           body: SafeArea(
@@ -58,7 +53,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 25),
                   const Text("Choose Payment Method",
                       style: TextStyle(
-                          color: Color(0xFF9e9e9e),
+                          color: KuduColors.muted,
                           fontWeight: FontWeight.w400,
                           fontSize: 13)),
                   const SizedBox(height: 12),

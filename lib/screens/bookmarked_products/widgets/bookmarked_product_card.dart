@@ -11,8 +11,8 @@ class _BookmarkedProductCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 9, 11, 10),
       decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(width: 0.6, color: const Color(0xFFE3E3E3)),
-          borderRadius: BorderRadius.circular(4)),
+          border: Border.all(width: 0.6, color: KuduColors.border),
+          borderRadius: KuduRadii.circular(KuduRadii.lg)),
       child: Row(
         children: [
           Image.asset(
@@ -34,7 +34,7 @@ class _BookmarkedProductCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                       fontSize: 14,
-                      color: Color(0xFF787878),
+                      color: KuduColors.muted,
                       fontWeight: FontWeight.w500),
                 )),
                 const SizedBox(height: 8),
@@ -43,7 +43,7 @@ class _BookmarkedProductCard extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF03A84E)),
+                      color: KuduColors.success),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -52,7 +52,7 @@ class _BookmarkedProductCard extends StatelessWidget {
                       currency: bookmarked.product.currencySymbol),
                   style: const TextStyle(
                       fontSize: 16,
-                      color: Colors.black,
+                      color: KuduColors.ink,
                       fontWeight: FontWeight.w500),
                 )
               ],

@@ -10,8 +10,8 @@ class SearchBarWithFilter extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(horizontal: UiConstant.horizontalPadding),
+      padding: const EdgeInsets.fromLTRB(
+          UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 8),
       child: Row(
         children: [
           Expanded(child: _SearchBar(controller: controller,onChanged: onChanged,hint:hint)),
@@ -43,7 +43,7 @@ class SearchBarWithFilter extends StatelessWidget
   }
 
   @override
-  Size get preferredSize => const Size(double.infinity, 48);
+  Size get preferredSize => const Size(double.infinity, 58);
 
   _openSearchFilterBottomSheet(BuildContext context) {
     showModalBottomSheet(
@@ -83,41 +83,11 @@ class _SearchBar extends StatelessWidget {
   final Function(String)? onChanged;
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return KuduSearchField(
       controller: controller,
+      hint: hint ?? 'Search products, brands and more',
       onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      onSubmitted: (s) {
-        if (onChanged != null) onChanged!(s);
-      },
-      decoration: InputDecoration(
-        constraints: const BoxConstraints(minHeight: 46, maxHeight: 47),
-        filled: true,
-        fillColor: AppUiColor.ghostWhite,
-        hintText: hint ?? 'Search products, brands, etc...',
-        hintStyle: const TextStyle(
-            color: Colors.grey, fontWeight: FontWeight.w400, fontSize: 14),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.all(12),
-          child: SvgPicture.asset(
-            AppUiIcon.search,
-            height: 21,
-            width: 21,
-            fit: BoxFit.contain,
-            colorFilter:
-                const ColorFilter.mode(AppUiColor.iconBlack, BlendMode.srcIn),
-          ),
-        ),
-        contentPadding: const EdgeInsets.fromLTRB(0, 16.0, 16, 16),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6.0),
-          borderSide: const BorderSide(color: AppUiColor.primary),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6.0),
-          borderSide: const BorderSide(color: AppUiColor.borderline),
-        ),
-      ),
+      onSubmitted: onChanged,
     );
   }
 }
@@ -285,7 +255,7 @@ class _PriceField extends StatelessWidget {
           constraints: const BoxConstraints(maxHeight: 48),
           hintText: hint,
           hintStyle: const TextStyle(
-              fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+              fontSize: 14, color: KuduColors.muted, fontWeight: FontWeight.w500),
           filled: true,
           fillColor: AppUiColor.ghostWhite,
           enabledBorder: OutlineInputBorder(

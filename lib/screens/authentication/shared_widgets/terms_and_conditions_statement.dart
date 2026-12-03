@@ -1,45 +1,51 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:kudu/app/routes/routes.dart';
-
-import '../../../core/colors.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 
 class TermsAndConditionsStatement extends StatelessWidget {
   const TermsAndConditionsStatement({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const lineHeight = 1.65;
     return RichText(
-        text: TextSpan(
-            text: "By proceeding, you agree to the ",
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w300,
-                color: Colors.black,
-                height: lineHeight),
-            children: [
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        text: "Signing up for a KuduMart account means you agree to the ",
+        style: KuduTypography.bodySmall.copyWith(
+          color: KuduColors.muted,
+          height: 1.55,
+        ),
+        children: [
           TextSpan(
-              text: "Terms and Conditions ",
-              recognizer: TapGestureRecognizer()
-                ..onTap = () => const TermsAndConditionsScreenRoute().push(context),
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  height: lineHeight,
-                  color: AppUiColor.textBlue)),
-          const TextSpan(
-              text: "and ",
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w300)),
+            text: "Privacy Policy",
+            recognizer: TapGestureRecognizer()
+              ..onTap = () => const PrivacyPolicyScreenRoute().push(context),
+            style: KuduTypography.bodySmall.copyWith(
+              color: KuduColors.ink,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+              decorationColor: KuduColors.ink,
+              height: 1.55,
+            ),
+          ),
+          const TextSpan(text: " and "),
           TextSpan(
-              text: "Privacy Policy",
-              recognizer: TapGestureRecognizer()
-                ..onTap = () => const PrivacyPolicyScreenRoute().push(context),
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  height: lineHeight,
-                  color: AppUiColor.textBlue))
-        ]));
+            text: "Terms of Service",
+            recognizer: TapGestureRecognizer()
+              ..onTap =
+                  () => const TermsAndConditionsScreenRoute().push(context),
+            style: KuduTypography.bodySmall.copyWith(
+              color: KuduColors.ink,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+              decorationColor: KuduColors.ink,
+              height: 1.55,
+            ),
+          ),
+          const TextSpan(text: "."),
+        ],
+      ),
+    );
   }
 }

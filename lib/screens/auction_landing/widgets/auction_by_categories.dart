@@ -85,13 +85,13 @@ class _UsageCategory extends StatelessWidget {
         decoration: BoxDecoration(
             color: Colors.white,
             border: Border.all(color: AppUiColor.borderline),
-            borderRadius: BorderRadius.circular(5)),
+            borderRadius: KuduRadii.circular(KuduRadii.lg)),
         child: Text(
           name,
           style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: Color(0xFFC1C3CA)),
+              color: KuduColors.muted),
         ),
       ),
     );

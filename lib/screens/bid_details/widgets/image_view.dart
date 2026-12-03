@@ -44,7 +44,7 @@ class _ImagesCountView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 4),
       decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.46),
+          color: KuduColors.ink.withOpacity(0.46),
           borderRadius: BorderRadius.circular(5)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -77,7 +77,7 @@ class _StatusView extends StatelessWidget {
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 4),
         decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.46),
+            color: KuduColors.ink.withOpacity(0.46),
             borderRadius: BorderRadius.circular(5)),
         child: RichText(
           text: TextSpan(
@@ -94,13 +94,13 @@ class _StatusView extends StatelessWidget {
   Color _textColor() {
     switch (status) {
       case AuctionStatus.ongoing:
-        return Colors.green;
+        return KuduColors.success;
       case AuctionStatus.upcoming:
         return const Color.fromARGB(255, 255, 156, 34);
       case AuctionStatus.closed:
         return Colors.white60;
       default:
-        return Colors.black;
+        return KuduColors.ink;
     }
   }
 }

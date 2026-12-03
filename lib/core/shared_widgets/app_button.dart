@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:kudu/core/colors.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 
 enum AppButtonVariant { primary, secondary, outline, ghost, text, danger, success }
 
+/// Legacy API kept for older screens — renders the unified [KuduButton]
+/// (pill shape, press-scale, haptics) so every button in the app matches.
+/// Prefer [KuduButton] in new code.
 class AppButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -16,7 +19,7 @@ class AppButton extends StatelessWidget {
   final Color? textColor;
 
   const AppButton({
-    Key? key,
+    super.key,
     required this.text,
     this.onPressed,
     this.variant = AppButtonVariant.primary,
@@ -25,139 +28,37 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.height,
     this.fontSize,
-    this.borderRadius = 10.0,
+    this.borderRadius = KuduRadii.pill,
     this.textColor,
-  }) : super(key: key);
+  });
+
+  KuduButtonVariant get _variant => switch (variant) {
+        AppButtonVariant.primary => KuduButtonVariant.primary,
+        AppButtonVariant.secondary => KuduButtonVariant.soft,
+        AppButtonVariant.outline => KuduButtonVariant.outline,
+        AppButtonVariant.ghost => KuduButtonVariant.ghost,
+        AppButtonVariant.text => KuduButtonVariant.ghost,
+        AppButtonVariant.danger => KuduButtonVariant.danger,
+        AppButtonVariant.success => KuduButtonVariant.success,
+      };
+
+  KuduButtonSize get _size {
+    final h = height ?? 50;
+    if (h < 44) return KuduButtonSize.sm;
+    if (h < 52) return KuduButtonSize.md;
+    return KuduButtonSize.lg;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final effectiveTextColor = textColor ?? _getTextColor();
-
-    Widget buttonContent = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        if (isLoading)
-          SizedBox(
-            height: 18,
-            width: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.2,
-              color: effectiveTextColor,
-            ),
-          )
-        else if (icon != null)
-          Padding(
-            padding: const EdgeInsets.only(right: 6.0),
-            child: icon!,
-          ),
-        if (!isLoading && text.isNotEmpty)
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: Text(
-                text,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: fontSize ?? 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: effectiveTextColor,
-                  letterSpacing: 0.1,
-                ),
-              ),
-            ),
-          ),
-      ],
+    return KuduButton(
+      label: text,
+      onPressed: onPressed,
+      variant: _variant,
+      size: _size,
+      isLoading: isLoading,
+      isFullWidth: isFullWidth,
+      leadingWidget: icon,
     );
-
-    final isInteractive = !isLoading && onPressed != null;
-
-    final container = Material(
-      color: isInteractive ? _getBackgroundColor() : _getDisabledBackgroundColor(),
-      borderRadius: BorderRadius.circular(borderRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: isInteractive ? onPressed : null,
-        child: Container(
-          height: height ?? 46,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: _getBorder(),
-          ),
-          alignment: Alignment.center,
-          child: buttonContent,
-        ),
-      ),
-    );
-
-    return isFullWidth
-        ? SizedBox(
-            width: double.infinity,
-            child: container,
-          )
-        : container;
-  }
-
-  Color _getBackgroundColor() {
-    switch (variant) {
-      case AppButtonVariant.primary:
-        return const Color(0xFFFF6F22);
-      case AppButtonVariant.secondary:
-        return const Color(0xFFF3F4F6);
-      case AppButtonVariant.outline:
-        return Colors.white;
-      case AppButtonVariant.ghost:
-      case AppButtonVariant.text:
-        return Colors.transparent;
-      case AppButtonVariant.danger:
-        return const Color(0xFFEF4444);
-      case AppButtonVariant.success:
-        return const Color(0xFF10B981);
-    }
-  }
-
-  Color _getDisabledBackgroundColor() {
-    switch (variant) {
-      case AppButtonVariant.primary:
-        return const Color(0xFFFF6F22).withOpacity(0.5);
-      case AppButtonVariant.secondary:
-        return const Color(0xFFF3F4F6).withOpacity(0.6);
-      case AppButtonVariant.outline:
-      case AppButtonVariant.ghost:
-      case AppButtonVariant.text:
-        return Colors.white.withOpacity(0.7);
-      case AppButtonVariant.danger:
-        return const Color(0xFFEF4444).withOpacity(0.5);
-      case AppButtonVariant.success:
-        return const Color(0xFF10B981).withOpacity(0.5);
-    }
-  }
-
-  Color _getTextColor() {
-    switch (variant) {
-      case AppButtonVariant.primary:
-      case AppButtonVariant.danger:
-      case AppButtonVariant.success:
-        return Colors.white;
-      case AppButtonVariant.secondary:
-      case AppButtonVariant.outline:
-      case AppButtonVariant.ghost:
-      case AppButtonVariant.text:
-        return const Color(0xFF111827); // Solid Black
-    }
-  }
-
-  Border? _getBorder() {
-    switch (variant) {
-      case AppButtonVariant.outline:
-        return Border.all(color: const Color(0xFFD1D5DB), width: 1.2);
-      case AppButtonVariant.secondary:
-        return Border.all(color: const Color(0xFFE5E7EB), width: 1.0);
-      default:
-        return null;
-    }
   }
 }

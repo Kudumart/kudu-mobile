@@ -9,42 +9,64 @@ class _AppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isVendor = provider.accountType?.toLowerCase() == 'vendor';
+    return Padding(
       padding:
           const EdgeInsets.symmetric(horizontal: UiConstant.horizontalPadding),
-      height: 76,
       child: Row(
         children: [
-          provider.photo != null
-              ? UserCircleAvatar(
-                  provider.photo,
-                  circleRadius: 20,
-                  imageSize: const Size(40, 40),
-                )
-              : Image.asset(AppUiImage.userAvatar, height: 50, width: 50),
-          const SizedBox(width: 9),
+          KuduPressable(
+            onTap: () {
+              if (AuthGate.require(context)) {
+                const ProfileScreenRoute().go(context);
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: KuduColors.primary,
+              ),
+              child: provider.photo != null
+                  ? UserCircleAvatar(
+                      provider.photo,
+                      circleRadius: 20,
+                      imageSize: const Size(40, 40),
+                    )
+                  : ClipOval(
+                      child: Image.asset(
+                        AppUiImage.userAvatar,
+                        height: 40,
+                        width: 40,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  "Welcome back,",
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: Color(0xFF8C8A93),
+                Text(
+                  _timeGreeting(),
+                  style: KuduTypography.bodySmall.copyWith(
+                    color: KuduColors.textOnDarkMuted,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                Text(provider.firstName != null ? _formatUserName() : "Guest",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black)),
-                if (provider.accountType?.toLowerCase() == 'vendor') ...[
-                  const SizedBox(height: 3),
+                Text(
+                  provider.firstName != null
+                      ? "${_formatUserName()} 👋"
+                      : "Welcome to KuduMart",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: KuduTypography.headlineMedium
+                      .copyWith(color: Colors.white),
+                ),
+                if (isVendor) ...[
+                  const SizedBox(height: 4),
                   _KycStatusBadge(
                     status: provider.kycStatus,
                     onTap: () => const ProfileScreenRoute().go(context),
@@ -53,54 +75,41 @@ class _AppBar extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          const CountrySelectDropdown(isDark: true),
           const SizedBox(width: 8),
-          const CountrySelectDropdown(),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => const NotificationsScreenRoute().push(context),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppUiColor.primary.withOpacity(0.08)),
-              child: SvgPicture.asset(AppUiIcon.bellFilled,
-                  height: 24, width: 24, fit: BoxFit.contain),
+          if (isVendor) ...[
+            KuduAppBarAction(
+              icon: Icons.shopping_bag_outlined,
+              tooltip: 'My cart',
+              onDark: true,
+              onPressed: () => KuduNav.push(context, const CartMainScreen()),
             ),
-          ),
-          // Sellers have "My Store" in the bottom nav, so give them a cart shortcut
-          // so they can still buy other sellers' products.
-          if (provider.accountType?.toLowerCase() == 'vendor') ...[
             const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => const MyCartScreenRoute().go(context),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppUiColor.primary.withOpacity(0.08)),
-                child: const Icon(Icons.shopping_cart_outlined,
-                    size: 24, color: AppUiColor.primary),
-              ),
-            ),
           ],
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => _openDrawer(context),
-            child: const Icon(
-              Icons.menu,
-              size: 26,
-              color: Colors.black,
-            ),
-          )
+          KuduAppBarAction(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Notifications',
+            onDark: true,
+            onPressed: () {
+              if (AuthGate.require(context,
+                  title: 'Stay in the loop',
+                  message:
+                      'Sign in to get order updates, bid alerts and messages from sellers.')) {
+                const NotificationsScreenRoute().push(context);
+              }
+            },
+          ),
         ],
       ),
     );
   }
 
-  _openDrawer(BuildContext context) {
-    if (!Scaffold.of(context).isDrawerOpen) {
-      Scaffold.of(context).openDrawer();
-    }
+  String _timeGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
   }
 
   String _formatUserName() {

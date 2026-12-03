@@ -1,29 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:kudu/core/shared_widgets/kudu_document_view.dart';
 
-import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 
 class TermsAndConditionsScreen extends StatelessWidget {
   const TermsAndConditionsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        forceMaterialTransparency: true,
-        titleSpacing: 0,
-        title: const Text(
-          "Terms and Conditions",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        leading: const AppBackButton(),
-      ),
-      body: const Padding(
-        padding: EdgeInsets.symmetric(
-            horizontal: UiConstant.horizontalPadding, vertical: 20),
-        child: Markdown(data: _content),
-      ),
+    return const KuduDocumentView(
+      title: "Terms & conditions",
+      eyebrow: "The fine print",
+      icon: Icons.description_outlined,
+      markdown: _content,
     );
   }
 

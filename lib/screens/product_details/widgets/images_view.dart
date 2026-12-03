@@ -13,145 +13,157 @@ class _ImagesPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 4 / 3,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(0),
-        child: Container(
-          width: double.infinity,
-          alignment: Alignment.bottomLeft,
-          child: Stack(
-            children: [
-              CarouselAppImage(
-                imgUrls: imagesUrl ?? [],
-                height: double.infinity,
-                width: double.infinity,
-                radius: 0,
-                containerHeight: double.infinity,
-                containerWidth: double.infinity,
-                fit: BoxFit.cover,
-                backgroundColor: Colors.transparent,
-              ),
+    return SizedBox(
+      height: 365,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            color: KuduColors.surfaceMuted,
+            child: CarouselAppImage(
+              imgUrls: imagesUrl ?? [],
+              height: double.infinity,
+              width: double.infinity,
+              radius: 0,
+              containerHeight: double.infinity,
+              containerWidth: double.infinity,
+              fit: BoxFit.cover,
+              backgroundColor: KuduColors.surfaceMuted,
+            ),
+          ),
 
-              // Photo counter at bottom-left
-              Positioned(
-                left: 14,
-                bottom: 12,
-                child: Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.50),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        (imagesUrl?.length ?? 0).toString(),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      SvgPicture.asset(
-                        AppUiIcon.camera,
-                        height: 14,
-                        width: 14,
-                        fit: BoxFit.cover,
-                      ),
+          // Soft top & bottom gradient scrims so floating pills & badges stay crisp
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 110,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.32),
+                      Colors.transparent,
                     ],
                   ),
                 ),
               ),
+            ),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 90,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.28),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
 
-              // Subtle tags on the image at bottom-right
-              Positioned(
-                right: 14,
-                bottom: 12,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (condition != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: condition == ProductCondition.brandNew
-                              ? const Color(0xFFDCFCE7).withOpacity(0.92)
-                              : const Color(0xFFFEE2E2).withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: condition == ProductCondition.brandNew
-                                ? const Color(0xFF86EFAC).withOpacity(0.85)
-                                : const Color(0xFFFECACA).withOpacity(0.85),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
+          // Photo counter pill (sits cleanly above the overlapping white sheet)
+          Positioned(
+            left: 16,
+            bottom: 34,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: KuduColors.navy.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.photo_library_outlined,
+                      size: 13, color: Colors.white),
+                  const SizedBox(width: 5),
+                  Text(
+                    "${imagesUrl?.length ?? 0} photos",
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Condition & Verified pills at bottom-right
+          Positioned(
+            right: 16,
+            bottom: 34,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (condition != null)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      condition == ProductCondition.brandNew
+                          ? "Brand New"
+                          : "Pre-owned",
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: KuduColors.navy,
+                      ),
+                    ),
+                  ),
+                if (isVerified) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: KuduColors.navy.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 13,
+                          color: KuduColors.primaryLight,
                         ),
-                        child: Text(
-                          condition == ProductCondition.brandNew ? "Brand New" : "Used",
+                        SizedBox(width: 4),
+                        Text(
+                          "Verified",
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: condition == ProductCondition.brandNew
-                                ? const Color(0xFF15803D)
-                                : const Color(0xFFB91C1C),
+                            color: Colors.white,
                           ),
                         ),
-                      ),
-                    if (isVerified) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDCFCE7).withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFF86EFAC).withOpacity(0.85),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.verified_rounded,
-                              size: 13,
-                              color: Color(0xFF15803D),
-                            ),
-                            SizedBox(width: 3),
-                            Text(
-                              "Verified",
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF15803D),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

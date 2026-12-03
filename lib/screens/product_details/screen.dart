@@ -1,20 +1,19 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:kudu/core/services/recently_viewed_service.dart';
+import 'package:kudu/app/auth_gate.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:html/parser.dart';
 import 'package:intl/intl.dart';
-import 'package:kudu/core/extensions.dart';
 import 'package:kudu/core/services/utility_storage_service.dart';
-import 'package:kudu/data/storage/shared_preferences.dart';
 import 'package:kudu/models/chat/conversation_list.dart';
 import 'package:kudu/models/enums_and_extensions.dart';
 import 'package:kudu/core/colors.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/core/constants.dart';
 import 'package:kudu/app/routes/routes.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/bookmark_button.dart';
 import 'package:kudu/core/utils/helpers.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,15 +22,11 @@ import 'package:kudu/core/shared_widgets/app_button.dart';
 import '../../core/shared_widgets/app_image.dart';
 import '../../core/shared_widgets/overlay/overlay.dart';
 import '../../models/home/products_list_model.dart';
-import '../../models/product.dart';
 import '../../models/reviews/review_models.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/shared_widgets/product_card_view_2.dart';
 import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
-import '../bookmarked_products/screen.dart';
-import '../cart/cart.dart';
 import '../cart/cart_main_screen.dart';
 
 part 'widgets/contact_seller_buttons.dart';
@@ -79,6 +74,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       homeViewModel.fetchInstallmentConfig();
     }
     product = await Provider.of<HomeViewModel>(context, listen: false).fetchProduct(context: context, productId: widget.productID);
+    if (product != null) RecentlyViewedService.record(product!);
     if (product?.variants != null && product!.variants!.isNotEmpty) {
       if (product!.variants!.length == 1) {
         selectedVariantIndex = 0;
@@ -294,6 +290,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       homeViewModel.isLoggedIn;
 
   int quantityToAdd = 1;
+  bool _addingToCart = false;
+  bool _buyingNow = false;
+  bool _togglingSaved = false;
+
   Future<void> addToCart() async {
     final variants = product?.variants;
     if (variants != null && variants.isNotEmpty) {
@@ -327,6 +327,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 
   Future<void> handleBuyNow() async {
+    if (_buyingNow || _addingToCart) return;
+    if (!isLoggedIn) {
+      AuthGate.show(context);
+      return;
+    }
+    setState(() => _buyingNow = true);
+    try {
+      await _buyNow();
+    } finally {
+      if (mounted) setState(() => _buyingNow = false);
+    }
+  }
+
+  Future<void> _buyNow() async {
     if (isLoggedIn) {
       final variants = product?.variants;
       if (variants != null && variants.isNotEmpty) {
@@ -354,15 +368,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       if (response) {
         await loadCartCount();
         if (mounted) {
-          Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute(
-              builder: (context) => const CartMainScreen(),
-            ),
-          );
+          KuduNav.push(context, const CartMainScreen());
         }
       }
     } else {
-      const SignUpOptionsScreenRoute(UserType.customer).push(context);
+      AuthGate.show(context);
     }
   }
 
@@ -452,7 +462,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         message: offerMessageController.text.trim(),
                       );
                     } else {
-                      const SignUpOptionsScreenRoute(UserType.customer).push(context);
+                      AuthGate.show(context);
                     }
                   },
                 ),
@@ -583,7 +593,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     );
                     ChatScreenRoute(conversationListData).push(context);
                   } else {
-                    const SignUpOptionsScreenRoute(UserType.customer).push(context);
+                    AuthGate.show(context);
                   }
                 },
               ),
@@ -620,679 +630,921 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   bool isInBookMarks = false;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        actions: [
-          InkWell(
-            onTap: () async {
-              final link = "https://kudumart.com/product/${product?.id ?? widget.productID}";
-              final price = product?.price != null ? " (${formatCurrentPrice()})" : "";
-              final shareText = "Check out ${product?.name ?? 'this product'}$price on Kudumart: $link";
-              await Clipboard.setData(ClipboardData(text: shareText));
-              if (context.mounted) {
-                AppUiOverlay().showSuccessSnackbarMessage(context, message: "Product link & details copied to clipboard");
-              }
-            },
-            child: const Icon(Icons.share_outlined, size: 22, color: Colors.black87),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: Icon(
-              isInBookMarks ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isInBookMarks ? Colors.red : Colors.black87,
-              size: 24,
+  Widget _floatingCircleButton({
+    required Widget child,
+    required VoidCallback onTap,
+  }) {
+    return KuduPressable(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        width: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          shape: BoxShape.circle,
+          border: Border.all(color: KuduColors.borderSubtle),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
-            onPressed: () async {
-              if (isLoggedIn) {
-                if (isInBookMarks) {
-                  final ok = await homeViewModel.removeProductFromBookmarks(context: context, productId: product?.id ?? widget.productID);
-                  if (ok && mounted) setState(() => isInBookMarks = false);
-                } else {
-                  final ok = await homeViewModel.addProductToBookmarks(context: context, productId: product?.id ?? widget.productID);
-                  if (ok && mounted) setState(() => isInBookMarks = true);
-                }
-              } else {
-                const SignUpOptionsScreenRoute(UserType.customer).push(context);
-              }
-            },
-          ),
-          const SizedBox(width: 4),
-          Badge(
-            backgroundColor: AppUiColor.primary,
-            label: Text(
-              cartCount.toString(),
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-            child: const _CartButton(),
-          ),
-          const SizedBox(
-            width: UiConstant.horizontalPadding,
-          )
-        ],
+          ],
+        ),
+        child: child,
       ),
-      body: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(0, 8, 0, 10),
-        child: SingleChildScrollView(
+    );
+  }
+
+  Widget _trustRow({
+    required IconData icon,
+    required Color tint,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      children: [
+        Container(
+          height: 36,
+          width: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tint,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 18, color: iconColor),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ImagesPreview(
-                productImages,
-                condition: product?.condition?.toProductCondition ?? ProductCondition.brandNew,
-                isVerified: product?.isVerified == true,
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: KuduColors.ink,
+                ),
               ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: UiConstant.horizontalPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _LocationAndProductConditionView(
-                      location: location,
-                    ),
-                    const SizedBox(height: 16),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: KuduColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
-                    if (product?.subCategory?.name != null && product!.subCategory!.name!.isNotEmpty) ...[
-                      Text(
-                        product!.subCategory!.name!.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppUiColor.primary,
-                          letterSpacing: 0.8,
+  @override
+  Widget build(BuildContext context) {
+    final bool isSoldOut = product?.isSoldOut ?? false;
+    final bool isDirectContactOnly = isVehicleOrProperty ||
+        (product?.vendor?.isVerified != true && product?.admin != true);
+    final bool hasReviews = (product?.reviews ?? []).isNotEmpty;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: KuduColors.cream,
+        extendBody: true,
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Immersive edge-to-edge hero gallery
+                  _ImagesPreview(
+                    productImages,
+                    condition: product?.condition?.toProductCondition ??
+                        ProductCondition.brandNew,
+                    isVerified: product?.isVerified == true,
+                  ),
+
+                  // Architectural overlapping pure-white product sheet
+                  Transform.translate(
+                    offset: const Offset(0, -22),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: KuduColors.surface,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                    ],
-
-                    // product title
-                    Text(
-                      product?.name ?? "",
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                        height: 1.35,
+                      padding: const EdgeInsets.fromLTRB(
+                        UiConstant.horizontalPadding,
+                        22,
+                        UiConstant.horizontalPadding,
+                        24,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // price & in stock badge row
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          formatCurrentPrice(),
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black87,
-                            fontFamily: "Roboto",
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Eyebrow subcategory + location row
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              if (product?.subCategory?.name != null &&
+                                  product!.subCategory!.name!.isNotEmpty)
+                                Text(
+                                  product!.subCategory!.name!.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: KuduColors.muted,
+                                    letterSpacing: 1.0,
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 14,
+                                      color: KuduColors.muted,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        location,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: KuduColors.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        if (hasDiscount()) ...[
+                          const SizedBox(height: 12),
+
+                          // Editorial Product Title
                           Text(
-                            formatOriginalPrice(),
+                            product?.name ?? "",
                             style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.grey,
-                              decoration: TextDecoration.lineThrough,
-                              decorationColor: Colors.grey,
-                              fontFamily: "Roboto",
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: KuduColors.ink,
+                              height: 1.25,
+                              letterSpacing: -0.45,
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFFECACA)),
+                          const SizedBox(height: 14),
+
+                          // Price + Discount + Stock pills
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              Text(
+                                formatCurrentPrice(),
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                  color: KuduColors.navy,
+                                  letterSpacing: -0.6,
+                                ),
+                              ),
+                              if (hasDiscount()) ...[
+                                Text(
+                                  formatOriginalPrice(),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: KuduColors.muted,
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: KuduColors.muted,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: KuduColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    "-${getDiscountPercentage()}%",
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: KuduColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: !isSoldOut
+                                      ? KuduColors.surfaceMuted
+                                      : KuduColors.dangerSoft,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  !isSoldOut
+                                      ? (product?.quantity != null
+                                          ? "In Stock · ${product?.quantity}"
+                                          : "In Stock")
+                                      : "Sold Out",
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: !isSoldOut
+                                        ? KuduColors.ink
+                                        : KuduColors.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          // Rating bar
+                          const SizedBox(height: 10),
+                          _Rating(
+                            product?.averageRating ?? 0,
+                            totalReviews: product?.totalReviews ?? 0,
+                          ),
+
+                          // Flexible Payment Highlight Pill (Installments / Pay on Delivery)
+                          if ((double.tryParse(product?.price ?? "0") ?? 0) >=
+                              25000) ...[
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              decoration: BoxDecoration(
+                                color: KuduColors.surfaceMuted,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: KuduColors.borderSubtle),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.calendar_month_rounded,
+                                    size: 18,
+                                    color: KuduColors.navy,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      homeViewModel.installmentBadgeText,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: KuduColors.navy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            child: Text(
-                              "-${getDiscountPercentage()}%",
-                              style: const TextStyle(
-                                fontSize: 12,
+                          ],
+
+                          // Variant Selector (Pill chips)
+                          if (product?.variants != null &&
+                              product!.variants!.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+                            const Text(
+                              "Choose Option",
+                              style: TextStyle(
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFFDC2626),
+                                color: KuduColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: List.generate(
+                                  product!.variants!.length, (index) {
+                                final variant = product!.variants![index];
+                                final isSelected =
+                                    selectedVariantIndex == index;
+                                final isVariantSoldOut =
+                                    variant.skuAvailableStock != null &&
+                                        variant.skuAvailableStock! <= 0;
+                                return KuduPressable(
+                                  onTap: () => setState(
+                                      () => selectedVariantIndex = index),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? KuduColors.navy
+                                          : KuduColors.surface,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? KuduColors.navy
+                                            : KuduColors.border,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          variant.label,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: isVariantSoldOut
+                                                ? KuduColors.muted
+                                                : (isSelected
+                                                    ? Colors.white
+                                                    : KuduColors.ink),
+                                            decoration: isVariantSoldOut
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                          ),
+                                        ),
+                                        if (variant.skuPrice != null) ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            NumberFormat.currency(
+                                              locale: "en-US",
+                                              symbol: product?.store?.currency
+                                                      ?.symbol ??
+                                                  homeViewModel.currencySymbol,
+                                            ).format(
+                                                num.tryParse(variant.skuPrice!) ??
+                                                    0),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: isSelected
+                                                  ? KuduColors.primaryLight
+                                                  : KuduColors.muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                            if (selectedVariant != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                isCurrentVariantSoldOut
+                                    ? "This option is sold out"
+                                    : "${selectedVariant!.skuAvailableStock ?? product?.quantity ?? 1} available in stock",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isCurrentVariantSoldOut
+                                      ? KuduColors.danger
+                                      : KuduColors.success,
+                                ),
+                              ),
+                            ],
+                          ],
+
+                          // Clean Secondary Action Pills (Make Offer + Contact Seller)
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: KuduPressable(
+                                  onTap: () => _openMakeOfferModal(context),
+                                  child: Container(
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: KuduColors.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                          color: KuduColors.borderSubtle),
+                                    ),
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.local_offer_outlined,
+                                            size: 16, color: KuduColors.ink),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          "Make an Offer",
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: KuduColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: KuduPressable(
+                                  onTap: () => _openContactSellerModal(context),
+                                  child: Container(
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: KuduColors.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                          color: KuduColors.borderSubtle),
+                                    ),
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.chat_bubble_outline_rounded,
+                                            size: 16, color: KuduColors.ink),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          "Contact Seller",
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: KuduColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          // Bento Trust Guarantee Card
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: KuduColors.cream,
+                              borderRadius: BorderRadius.circular(18),
+                              border:
+                                  Border.all(color: KuduColors.borderSubtle),
+                            ),
+                            child: Column(
+                              children: [
+                                _trustRow(
+                                  icon: Icons.verified_user_outlined,
+                                  tint: KuduColors.surface,
+                                  iconColor: KuduColors.navy,
+                                  title: "Kudu Purchase Protection",
+                                  subtitle:
+                                      "100% verified sellers & secure checkout",
+                                ),
+                                const SizedBox(height: 12),
+                                _trustRow(
+                                  icon: Icons.local_shipping_outlined,
+                                  tint: KuduColors.surface,
+                                  iconColor: KuduColors.navy,
+                                  title: "Tracked Dispatch & Pickup",
+                                  subtitle:
+                                      "Pay online, on delivery, or in installments",
+                                ),
+                                const SizedBox(height: 12),
+                                _trustRow(
+                                  icon: Icons.replay_rounded,
+                                  tint: KuduColors.surface,
+                                  iconColor: KuduColors.navy,
+                                  title: "Return Policy",
+                                  subtitle: product?.returnPolicy != null &&
+                                          product!.returnPolicy!.isNotEmpty
+                                      ? product!.returnPolicy!
+                                      : "7-day return eligibility on qualifying orders",
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Warranty Card (if present)
+                          if (product?.warranty != null &&
+                              (product?.warranty ?? "").isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: KuduColors.surface,
+                                borderRadius: BorderRadius.circular(18),
+                                border:
+                                    Border.all(color: KuduColors.borderSubtle),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("Warranty",
+                                      style: KuduTypography.titleLarge),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    product?.warranty ?? "",
+                                    style: KuduTypography.bodyMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          // Description & Specs Card
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: KuduColors.surface,
+                              borderRadius: BorderRadius.circular(18),
+                              border:
+                                  Border.all(color: KuduColors.borderSubtle),
+                            ),
+                            child: DescriptionWidget(
+                              key: Key(product?.id ?? ""),
+                              description: description,
+                              specs: product?.specification,
+                            ),
+                          ),
+
+                          // Reviews Card (only rendered when reviews exist)
+                          if (hasReviews) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: KuduColors.surface,
+                                borderRadius: BorderRadius.circular(18),
+                                border:
+                                    Border.all(color: KuduColors.borderSubtle),
+                              ),
+                              child: _ReviewsSection(
+                                  reviews: product?.reviews ?? []),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Vendor & Similar Products on warm cream canvas
+                  _VendorProductsSection(
+                    productID: product?.id ?? widget.productID,
+                    vendorProducts: vendorProducts,
+                  ),
+                  _SimilarProducts(
+                    productID: product?.id ?? widget.productID,
+                    similarProducts: product?.recommendedProducts ?? [],
+                  ),
+                  const SizedBox(height: 108),
+                ],
+              ),
+            ),
+
+            // Floating Frosted-White Top Action Header
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: UiConstant.horizontalPadding,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _floatingCircleButton(
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: KuduColors.ink,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          _floatingCircleButton(
+                            onTap: () async {
+                              final link =
+                                  "https://kudumart.com/product/${product?.id ?? widget.productID}";
+                              final price = product?.price != null
+                                  ? " (${formatCurrentPrice()})"
+                                  : "";
+                              final shareText =
+                                  "Check out ${product?.name ?? 'this product'}$price on KuduMart: $link";
+                              await Clipboard.setData(
+                                  ClipboardData(text: shareText));
+                              if (context.mounted) {
+                                AppUiOverlay().showSuccessSnackbarMessage(
+                                  context,
+                                  message:
+                                      "Product link & details copied to clipboard",
+                                );
+                              }
+                            },
+                            child: const Icon(
+                              Icons.ios_share_rounded,
+                              size: 18,
+                              color: KuduColors.ink,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _floatingCircleButton(
+                            onTap: () async {
+                              if (_togglingSaved) return;
+                              if (isLoggedIn) {
+                                setState(() => _togglingSaved = true);
+                                try {
+                                if (isInBookMarks) {
+                                  final ok = await homeViewModel
+                                      .removeProductFromBookmarks(
+                                    context: context,
+                                    productId:
+                                        product?.id ?? widget.productID,
+                                  );
+                                  if (ok && mounted) {
+                                    setState(() => isInBookMarks = false);
+                                  }
+                                } else {
+                                  final ok = await homeViewModel
+                                      .addProductToBookmarks(
+                                    context: context,
+                                    productId:
+                                        product?.id ?? widget.productID,
+                                  );
+                                  if (ok && mounted) {
+                                    setState(() => isInBookMarks = true);
+                                  }
+                                }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _togglingSaved = false);
+                                  }
+                                }
+                              } else {
+                                AuthGate.show(context);
+                              }
+                            },
+                            child: _togglingSaved
+                                ? const KuduSpinner(size: 16, color: KuduColors.danger)
+                                : Icon(
+                              isInBookMarks
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 19,
+                              color: isInBookMarks
+                                  ? KuduColors.danger
+                                  : KuduColors.ink,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Badge(
+                            isLabelVisible: cartCount > 0,
+                            backgroundColor: KuduColors.primary,
+                            label: Text(
+                              cartCount.toString(),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            child: _floatingCircleButton(
+                              onTap: () =>
+                                  KuduNav.push(context, const CartMainScreen()),
+                              child: const Icon(
+                                Icons.shopping_bag_outlined,
+                                size: 19,
+                                color: KuduColors.ink,
                               ),
                             ),
                           ),
                         ],
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: !(product?.isSoldOut ?? false) ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: !(product?.isSoldOut ?? false) ? const Color(0xFFBBF7D0) : const Color(0xFFFECACA),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        // Signature Floating Deep-Navy Bottom Purchase Dock
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: KuduColors.navy,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: KuduColors.navyDark.withValues(alpha: 0.24),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: isDirectContactOnly
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: KuduPressable(
+                          onTap: () => _openContactSellerModal(context),
+                          child: Container(
+                            height: 46,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: KuduColors.primary,
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                          ),
-                          child: Text(
-                            !(product?.isSoldOut ?? false)
-                                ? (product?.quantity != null ? "In Stock (${product?.quantity})" : "In Stock")
-                                : "Sold Out",
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: !(product?.isSoldOut ?? false) ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.phone_outlined,
+                                    size: 17, color: Colors.white),
+                                SizedBox(width: 7),
+                                Text(
+                                  "Contact Seller",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Layaway Installments notice (only shown when product price qualifies for minimum installment amount)
-                    if ((double.tryParse(product?.price ?? "0") ?? 0) >= 25000)
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      // Pill Quantity Stepper
                       Container(
-                        margin: const EdgeInsets.only(top: 8, bottom: 12),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          color: KuduColors.navySoft,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_month_outlined, size: 16, color: AppUiColor.primary),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            KuduPressable(
+                              onTap: () {
+                                if (quantityToAdd > 1) {
+                                  setState(() => quantityToAdd--);
+                                }
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 8),
+                                child: Icon(Icons.remove_rounded,
+                                    size: 17, color: Colors.white),
+                              ),
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               child: Text(
-                                homeViewModel.installmentBadgeText,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.grey[800],
+                                "$quantityToAdd",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
+                              ),
+                            ),
+                            KuduPressable(
+                              onTap: () => setState(() => quantityToAdd++),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 8),
+                                child: Icon(Icons.add_rounded,
+                                    size: 17, color: Colors.white),
                               ),
                             ),
                           ],
                         ),
                       ),
-
-                    // Variant Selector (if product has variants)
-                    if (product?.variants != null && product!.variants!.isNotEmpty) ...[
-                      const Text(
-                        "Select Option",
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: List.generate(product!.variants!.length, (index) {
-                          final variant = product!.variants![index];
-                          final isSelected = selectedVariantIndex == index;
-                          final isVariantSoldOut = variant.skuAvailableStock != null && variant.skuAvailableStock! <= 0;
-                          return InkWell(
-                            onTap: () {
-                              setState(() {
-                                selectedVariantIndex = index;
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isSelected ? AppUiColor.primary.withOpacity(0.08) : Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: isSelected ? AppUiColor.primary : Colors.grey[300]!,
-                                  width: isSelected ? 2 : 1,
+                      const SizedBox(width: 8),
+                      // Add to Cart pill icon-button
+                      KuduPressable(
+                        onTap: (_addingToCart || _buyingNow)
+                            ? null
+                            : () async {
+                                if (!isLoggedIn) {
+                                  AuthGate.show(context);
+                                  return;
+                                }
+                                setState(() => _addingToCart = true);
+                                try {
+                                  await addToCart();
+                                  await loadCartCount();
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _addingToCart = false);
+                                  }
+                                }
+                              },
+                        child: Container(
+                          height: 46,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _addingToCart
+                                  ? const KuduSpinner(size: 18, color: Colors.white)
+                                  : const Icon(Icons.add_shopping_cart_rounded,
+                                      size: 18, color: Colors.white),
+                              const SizedBox(width: 6),
+                              Text(
+                                "Cart",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    variant.label,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      color: isVariantSoldOut
-                                          ? Colors.grey
-                                          : (isSelected ? AppUiColor.primary : Colors.black87),
-                                      decoration: isVariantSoldOut ? TextDecoration.lineThrough : null,
-                                    ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Primary Buy Now Pill CTA
+                      Expanded(
+                        child: KuduPressable(
+                          onTap: handleBuyNow,
+                          child: Container(
+                            height: 46,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: KuduColors.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: _buyingNow
+                                ? const KuduSpinner(size: 20, color: Colors.white)
+                                : const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.bolt_rounded,
+                                    size: 18, color: Colors.white),
+                                SizedBox(width: 4),
+                                Text(
+                                  "Buy now",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
                                   ),
-                                  if (variant.skuPrice != null) ...[
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      NumberFormat.currency(
-                                        locale: "en-US",
-                                        symbol: product?.store?.currency?.symbol ?? homeViewModel.currencySymbol,
-                                      ).format(num.tryParse(variant.skuPrice!) ?? 0),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: isSelected ? AppUiColor.primary : Colors.grey[600],
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          );
-                        }),
-                      ),
-                      if (selectedVariant != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          isCurrentVariantSoldOut
-                              ? "This option is sold out"
-                              : "${selectedVariant!.skuAvailableStock ?? product?.quantity ?? 1} available in stock",
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isCurrentVariantSoldOut ? const Color(0xFFB91C1C) : const Color(0xFF15803D),
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Action Buttons (Matching Website)
-                    if (isVehicleOrProperty || (product?.vendor?.isVerified != true && product?.admin != true)) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: AppButton(
-                          text: 'Contact Seller / Display Contact',
-                          variant: AppButtonVariant.primary,
-                          icon: const Icon(Icons.phone_outlined, color: Colors.white, size: 18),
-                          onPressed: () => _openContactSellerModal(context),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 44,
-                              child: AppButton(
-                                text: 'Make an Offer',
-                                variant: AppButtonVariant.outline,
-                                icon: const Icon(Icons.local_offer_outlined, color: AppUiColor.primary, size: 16),
-                                onPressed: () => _openMakeOfferModal(context),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 44,
-                              child: AppButton(
-                                text: isInBookMarks ? 'Saved' : 'Favorites',
-                                variant: AppButtonVariant.outline,
-                                icon: Icon(
-                                  isInBookMarks ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-                                  color: isInBookMarks ? AppUiColor.primary : Colors.black87,
-                                  size: 16,
-                                ),
-                                onPressed: () async {
-                                  if (isLoggedIn) {
-                                    if (isInBookMarks) {
-                                      await homeViewModel.removeProductFromBookmarks(context: context, productId: product?.id ?? widget.productID);
-                                    } else {
-                                      await homeViewModel.addProductToBookmarks(context: context, productId: product?.id ?? widget.productID);
-                                    }
-                                    if (mounted) setState(() => isInBookMarks = !isInBookMarks);
-                                  } else {
-                                    const SignUpOptionsScreenRoute(UserType.customer).push(context);
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 48,
-                              child: AppButton(
-                                text: 'Add to Cart',
-                                variant: AppButtonVariant.outline,
-                                icon: SvgPicture.asset(AppUiIcon.cart, height: 18, width: 18, colorFilter: const ColorFilter.mode(AppUiColor.primary, BlendMode.srcIn)),
-                                onPressed: () async {
-                                  if (isLoggedIn) {
-                                    await addToCart();
-                                    await loadCartCount();
-                                  } else {
-                                    const SignUpOptionsScreenRoute(UserType.customer).push(context);
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 48,
-                              child: AppButton(
-                                text: 'Buy Now',
-                                variant: AppButtonVariant.primary,
-                                icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 18),
-                                onPressed: handleBuyNow,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 44,
-                              child: AppButton(
-                                text: 'Make an Offer',
-                                variant: AppButtonVariant.outline,
-                                icon: const Icon(Icons.local_offer_outlined, color: AppUiColor.primary, size: 16),
-                                onPressed: () => _openMakeOfferModal(context),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 44,
-                              child: AppButton(
-                                text: isInBookMarks ? 'Saved' : 'Favorites',
-                                variant: AppButtonVariant.outline,
-                                icon: Icon(
-                                  isInBookMarks ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-                                  color: isInBookMarks ? AppUiColor.primary : Colors.black87,
-                                  size: 16,
-                                ),
-                                onPressed: () async {
-                                  if (isLoggedIn) {
-                                    if (isInBookMarks) {
-                                      await homeViewModel.removeProductFromBookmarks(context: context, productId: product?.id ?? widget.productID);
-                                    } else {
-                                      await homeViewModel.addProductToBookmarks(context: context, productId: product?.id ?? widget.productID);
-                                    }
-                                    if (mounted) setState(() => isInBookMarks = !isInBookMarks);
-                                  } else {
-                                    const SignUpOptionsScreenRoute(UserType.customer).push(context);
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ],
-
-                    // Trust Badges Box (Matching Website)
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: const [
-                              Icon(Icons.verified_user_outlined, size: 16, color: Color(0xFF059669)),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  "100% Protected Kudu Purchase Guarantee",
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: const [
-                              Icon(Icons.local_shipping_outlined, size: 16, color: Color(0xFF2563EB)),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  "Direct Dispatch & Delivery Tracking",
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(Icons.replay_rounded, size: 16, color: AppUiColor.primary),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  "Return Policy: ${product?.returnPolicy != null && product!.returnPolicy!.isNotEmpty ? product!.returnPolicy! : 'YES'}",
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    _Rating(product?.averageRating ?? 0, totalReviews: product?.totalReviews ?? 0),
-                    /*const SizedBox(height: 13),
-                    const _ShippingCost(),*/
-                    const SizedBox(height: 18),
-                    if (product?.warranty != null && (product?.warranty ?? "").isNotEmpty)
-                      Card(
-                        elevation: 0,
-                        color: const Color(0xFFF9F9F9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text("Warranty", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                              const SizedBox(height: 5),
-                              Text(product?.warranty ?? "", style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (product?.returnPolicy != null && (product?.returnPolicy ?? "").isNotEmpty)
-                      Card(
-                        elevation: 0,
-                        color: const Color(0xFFF9F9F9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text("Return Policy", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                              const SizedBox(height: 5),
-                              Text(product?.returnPolicy ?? "", style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Card(
-                      elevation: 0,
-                      color: const Color(0xFFF9F9F9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: DescriptionWidget(
-                          key: Key(product?.id ?? ""),
-                          description: description,
-                          specs: product?.specification,
-                        ),
-                      ),
-                    ),
-                    Card(
-                      elevation: 0,
-                      color: const Color(0xFFF9F9F9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: _ReviewsSection(reviews: product?.reviews ?? []),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _VendorProductsSection(
-                productID: product?.id ?? widget.productID,
-                vendorProducts: vendorProducts,
-              ),
-              _SimilarProducts(
-                productID: product?.id ?? widget.productID,
-                similarProducts: product?.recommendedProducts ?? [],
-              ),
-            ],
+                  ),
           ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 10,
-                offset: const Offset(0, -3),
-              ),
-            ],
-          ),
-          child: isVehicleOrProperty
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: AppButton(
-                          text: 'Make an Offer',
-                          variant: AppButtonVariant.primary,
-                          icon: const Icon(Icons.local_offer_outlined, color: Colors.white, size: 18),
-                          onPressed: () => _openMakeOfferModal(context),
-                        ),
-                      ),
-                    ),
-                    if (product?.sellerPhoneNumber != null && product!.sellerPhoneNumber!.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        height: 48,
-                        child: AppButton(
-                          text: 'Call Seller',
-                          variant: AppButtonVariant.outline,
-                          icon: const Icon(Icons.phone_outlined, size: 18),
-                          onPressed: () {
-                            final tel = product?.sellerPhoneNumber ?? "";
-                            launchUrl(Uri.parse("tel:$tel"));
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                )
-              : Row(
-                  children: [
-                    Container(
-                      height: 48,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              if (quantityToAdd > 1) {
-                                setState(() {
-                                  quantityToAdd--;
-                                });
-                              }
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
-                              child: Icon(Icons.remove_rounded, size: 18),
-                            ),
-                          ),
-                          Text(
-                            "$quantityToAdd",
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              setState(() {
-                                quantityToAdd++;
-                              });
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
-                              child: Icon(Icons.add_rounded, size: 18),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: AppButton(
-                          text: 'Add to Cart',
-                          variant: AppButtonVariant.outline,
-                          icon: SvgPicture.asset(
-                            AppUiIcon.cart,
-                            height: 18,
-                            width: 18,
-                            colorFilter: const ColorFilter.mode(AppUiColor.primary, BlendMode.srcIn),
-                          ),
-                          onPressed: () async {
-                            if (isLoggedIn) {
-                              await addToCart();
-                              await loadCartCount();
-                            } else {
-                              const SignUpOptionsScreenRoute(UserType.customer).push(context);
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: AppButton(
-                          text: 'Buy Now',
-                          variant: AppButtonVariant.primary,
-                          icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 18),
-                          onPressed: handleBuyNow,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
         ),
       ),
     );

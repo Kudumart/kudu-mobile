@@ -22,7 +22,7 @@ class _CustomOutlinedTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(6.0),
-      borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
+      borderSide: const BorderSide(color: KuduColors.border),
     );
     return TextFormField(
       autovalidateMode: AutovalidateMode.onUnfocus,
@@ -35,13 +35,13 @@ class _CustomOutlinedTextField extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 58, maxHeight: 75),
         labelText: label,
         labelStyle: const TextStyle(
-          color: Colors.grey,
+          color: KuduColors.muted,
           fontSize: 12,
         ),
         hintText: hint,
         hintStyle: const TextStyle(fontSize: 14, color: AppUiColor.iconBlack),
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        floatingLabelStyle: const TextStyle(color: Colors.grey, fontSize: 12),
+        floatingLabelStyle: const TextStyle(color: KuduColors.muted, fontSize: 12),
         border: border,
         enabledBorder: border,
         focusedBorder: border,

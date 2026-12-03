@@ -8,7 +8,7 @@ class _BlackContainer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 25, 18, 30),
       height: 169,
-      color: Colors.black,
+      color: KuduColors.ink,
       child: Column(
         children: [
           const _SearchBarWithFilter(),

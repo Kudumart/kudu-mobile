@@ -1,35 +1,18 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:html/parser.dart';
-import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import 'package:kudu/screens/jobs/job_details_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:stacked/stacked.dart';
 
 import '../../core/shared_widgets/overlay/overlay.dart';
 import '../../core/utils/input_validators.dart';
 import '../../models/advert/advert_model.dart';
-import '../../models/enums_and_extensions.dart';
 import '../../models/get_categories_model.dart';
 import '../../models/get_product_model.dart';
 import '../../models/home/categories_model.dart';
-import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
-import '../../models/search_filter.dart';
-import '../../core/colors.dart';
 import '../../core/constants.dart';
-import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
-import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
 import '../add_product/screen.dart';
 import '../add_product/widgets/custom_category_dropdown.dart';
-import '../product_search/screen.dart';
 
 class CreateAdvertScreen extends StatefulWidget {
   const CreateAdvertScreen({super.key,this.dataToEdit});
@@ -163,20 +146,14 @@ class _CreateAdvertScreenState extends State<CreateAdvertScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text(
-              "New Advert",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-            centerTitle: false,
-            titleSpacing: 0,
-            leading: AppBackButton(
-              onPressed: (){
+        backgroundColor: KuduColors.cream,
+          appBar: KuduAppBar(
+        title: "New advert",
+        onBack: (){
                 Navigator.of(context).pop();
                 Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
               },
-            ),
-          ),
+      ),
           body: SafeArea(
             minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
             child: SingleChildScrollView(

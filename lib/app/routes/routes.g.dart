@@ -45,7 +45,7 @@ List<RouteBase> get $appRoutes => [
       $bidDetailsScreenRoute,
       $auctionSearchScreenRoute,
       $monitorMyBidsScreenRoute,
-      $dashboardLayoutShellRouteData,
+      $dashboardShellRouteData,
     ];
 
 RouteBase get $welcomeScreenRoute => GoRouteData.$route(
@@ -1012,37 +1012,54 @@ extension $MonitorMyBidsScreenRouteExtension on MonitorMyBidsScreenRoute {
   void replace(BuildContext context) => context.replace(location);
 }
 
-RouteBase get $dashboardLayoutShellRouteData => ShellRouteData.$route(
-      navigatorKey: DashboardLayoutShellRouteData.$navigatorKey,
-      factory: $DashboardLayoutShellRouteDataExtension._fromState,
-      routes: [
-        GoRouteData.$route(
-          path: '/home',
-          factory: $HomeScreenRouteExtension._fromState,
+RouteBase get $dashboardShellRouteData => StatefulShellRouteData.$route(
+      restorationScopeId: DashboardShellRouteData.$restorationScopeId,
+      navigatorContainerBuilder:
+          DashboardShellRouteData.$navigatorContainerBuilder,
+      factory: $DashboardShellRouteDataExtension._fromState,
+      branches: [
+        StatefulShellBranchData.$branch<HomeBranchData>(
+          routes: [
+            GoRouteData.$route(
+              path: '/home',
+              factory: $HomeScreenRouteExtension._fromState,
+            ),
+          ],
         ),
-        GoRouteData.$route(
-          path: '/messages',
-          factory: $MessagesScreenRouteExtension._fromState,
+        StatefulShellBranchData.$branch<MessagesBranchData>(
+          routes: [
+            GoRouteData.$route(
+              path: '/messages',
+              factory: $MessagesScreenRouteExtension._fromState,
+            ),
+          ],
         ),
-        GoRouteData.$route(
-          path: '/my-store',
-          factory: $MyStoreScreenRouteExtension._fromState,
+        StatefulShellBranchData.$branch<CommerceBranchData>(
+          routes: [
+            GoRouteData.$route(
+              path: '/my-cart',
+              factory: $MyCartScreenRouteExtension._fromState,
+            ),
+            GoRouteData.$route(
+              path: '/my-store',
+              factory: $MyStoreScreenRouteExtension._fromState,
+            ),
+          ],
         ),
-        GoRouteData.$route(
-          path: '/my-cart',
-          factory: $MyCartScreenRouteExtension._fromState,
-        ),
-        GoRouteData.$route(
-          path: '/profile',
-          factory: $ProfileScreenRouteExtension._fromState,
+        StatefulShellBranchData.$branch<ProfileBranchData>(
+          routes: [
+            GoRouteData.$route(
+              path: '/profile',
+              factory: $ProfileScreenRouteExtension._fromState,
+            ),
+          ],
         ),
       ],
     );
 
-extension $DashboardLayoutShellRouteDataExtension
-    on DashboardLayoutShellRouteData {
-  static DashboardLayoutShellRouteData _fromState(GoRouterState state) =>
-      const DashboardLayoutShellRouteData();
+extension $DashboardShellRouteDataExtension on DashboardShellRouteData {
+  static DashboardShellRouteData _fromState(GoRouterState state) =>
+      const DashboardShellRouteData();
 }
 
 extension $HomeScreenRouteExtension on HomeScreenRoute {

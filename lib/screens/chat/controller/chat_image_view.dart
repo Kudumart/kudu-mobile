@@ -83,8 +83,7 @@ class ChatMessageImageView extends StatelessWidget {
   }
 
   _showEnlargedView(BuildContext context) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) {
-      return _DetailScreen(
+    KuduNav.push(context, _DetailScreen(
         image: CachedNetworkImage(
             imageUrl: image,
             height: MediaQuery.sizeOf(context).height,
@@ -95,8 +94,7 @@ class ChatMessageImageView extends StatelessWidget {
                 width: 100,
                 fit: BoxFit.contain),
             fit: BoxFit.contain),
-      );
-    }));
+      ));
   }
 }
 
@@ -111,6 +109,7 @@ class _DetailScreen extends StatelessWidget {
       child: Stack(
         children: [
           Scaffold(
+        backgroundColor: KuduColors.cream,
             body: Center(
               child: image,
             ),

@@ -1,24 +1,18 @@
 import 'dart:convert';
+import 'package:kudu/core/design_system/design_system.dart';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
-import 'package:kudu/core/constants.dart';
 import 'package:kudu/core/images.dart';
 import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/services/profile_service.dart';
 import 'package:kudu/core/services/utility_storage_service.dart';
 import 'package:kudu/core/shared_widgets/avatar.dart';
-import 'package:kudu/core/shared_widgets/divider.dart';
 import 'package:kudu/providers/profile_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:kudu/app/vendor_switch.dart';
 
 import '../../../../data/api/endpoints.dart';
-import '../../../../core/colors.dart';
-import '../../../../core/shared_widgets/overlay/overlay.dart';
-import '../../../../models/enums_and_extensions.dart';
-import '../../../../providers/home_provider.dart';
 import '../../../../models/get_product_model.dart';
 import '../../../cart/cart_main_screen.dart';
 import '../../../installments/installments_screen.dart';
@@ -27,7 +21,6 @@ import '../../../orders/order_main_screen.dart';
 import '../../../wallet/wallet_screen.dart';
 
 part 'widgets/edit_profile_container.dart';
-part 'widgets/profile_item.dart';
 part 'widgets/vendor_onboarding_guide.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -36,265 +29,209 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Profile",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar.root(
+        title: "Profile",
+        eyebrow: "Your account",
         actions: [
-          IconButton(
-              onPressed: () => _logout(context),
-              icon: SvgPicture.asset(AppUiIcon.powerButton))
+          KuduAppBarAction(
+            icon: Icons.settings_outlined,
+            tooltip: 'Settings',
+            onPressed: () => const SettingsScreenRoute().push(context),
+          ),
         ],
       ),
       body: Consumer<ProfileViewModel>(
         builder: (context, model, child) {
-          return SafeArea(
-              minimum: const EdgeInsets.fromLTRB(
-                UiConstant.horizontalPadding,
-                10,
-                UiConstant.horizontalPadding,
-                10,
+          final isVendor = model.accountType?.toLowerCase() == 'vendor';
+          return ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              KuduSpacing.screenX,
+              4,
+              KuduSpacing.screenX,
+              120,
+            ),
+            children: [
+              const _EditProfileContainer(),
+              const SizedBox(height: 16),
+              _ShortcutRow(isVendor: isVendor),
+              if (isVendor) ...[
+                const SizedBox(height: 20),
+                const _VendorOnboardingGuide(),
+              ],
+              const SizedBox(height: 24),
+              KuduMenuGroup(
+                title: "Shopping",
+                children: [
+                  KuduMenuTile(
+                    icon: Icons.calendar_month_outlined,
+                    title: "Layaway & installments",
+                    subtitle: "Track plans and upcoming payments",
+                    onTap: () =>
+                        KuduNav.push(context, const InstallmentsScreen()),
+                  ),
+                  KuduMenuTile(
+                    icon: Icons.local_offer_outlined,
+                    title: "Offers & negotiations",
+                    subtitle: "Prices you've proposed to sellers",
+                    onTap: () => KuduNav.push(context, const OffersScreen()),
+                  ),
+                  KuduMenuTile(
+                    icon: Icons.gavel_rounded,
+                    title: "Auctions",
+                    subtitle: "Bid live on verified items",
+                    onTap: () => const AuctionLandingScreenRoute().push(context),
+                  ),
+                ],
               ),
-              child: SingleChildScrollView(
-                child: Column(
+              const SizedBox(height: 20),
+              if (isVendor)
+                KuduMenuGroup(
+                  title: "Selling",
                   children: [
-                    const _EditProfileContainer(),
-                    if (model.accountType?.toLowerCase() == 'vendor') ...[
-                      const SizedBox(height: 20),
-                      const _VendorOnboardingGuide(),
-                    ],
-                    const SizedBox(height: 40),
-                    _ProfileItem(
-                        label: "My Stores",
-                        onPressed: () async {
-                          if (Provider.of<HomeViewModel>(context, listen: false)
-                                  .accountType ==
-                              "Vendor") {
-                            const MyStoreScreenRoute().push(context);
-                          } else {
-                            showDialog(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Switch Account'),
-                                content: const Text(
-                                  'Would you like to switch to a vendor account? This will allow you to complete the KYC process.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      Navigator.pop(c);
-                                      var response =
-                                          await Provider.of<HomeViewModel>(
-                                                  context,
-                                                  listen: false)
-                                              .becomeVendor(context: context);
-                                      if (response) {
-                                        const DoKYCScreenRoute().push(context);
-                                        AppUiOverlay().showSuccessSnackbarMessage(
-                                            context,
-                                            message:
-                                                "You are now a vendor, please complete your KYC");
-                                      }
-                                    },
-                                    child: const Text('Switch to Vendor'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                        },
-                        svgAssetIcon: AppUiIcon.building),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    if (Provider.of<HomeViewModel>(context, listen: false)
-                            .accountType
-                            ?.toLowerCase() ==
-                        "vendor") ...[
-                      _ProfileItem(
-                        label: "Wallet",
-                        onPressed: () async {
-                          bool isLoggedIn =
-                              StorageService().getBool('isLoggedIn') ?? false;
-                          if (isLoggedIn) {
-                            Navigator.of(context, rootNavigator: true).push(
-                                MaterialPageRoute(
-                                    builder: (context) =>
-                                        const WalletScreen()));
-                          } else {
-                            const SignUpOptionsScreenRoute(UserType.vendor)
-                                .push(context);
-                          }
-                        },
-                        svgAssetIcon: AppUiIcon.bank,
-                      ),
-                      const SizedBox(height: 25),
-                      const CustomDivider(withoutMargin: true),
-                      const SizedBox(height: 25),
-                    ],
-                    _ProfileItem(
-                      label: Provider.of<HomeViewModel>(context, listen: false)
-                                  .accountType
-                                  ?.toLowerCase() ==
-                              "vendor"
-                          ? "View KYC"
-                          : "Complete KYC",
-                      onPressed: () async {
-                        if (Provider.of<HomeViewModel>(context, listen: false)
-                                .accountType
-                                ?.toLowerCase() ==
-                            "vendor") {
-                          const EditKYCScreenRoute().push(context);
-                        } else {
-                          showDialog(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              title: const Text('Switch Account'),
-                              content: const Text(
-                                'Would you like to switch to a vendor account? This will allow you to complete the KYC process.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () async {
-                                    Navigator.pop(c);
-                                    var response =
-                                        await Provider.of<HomeViewModel>(
-                                                context,
-                                                listen: false)
-                                            .becomeVendor(context: context);
-                                    if (response) {
-                                      const DoKYCScreenRoute().push(context);
-                                      AppUiOverlay().showSuccessSnackbarMessage(
-                                          context,
-                                          message:
-                                              "You are now a vendor, please complete your KYC");
-                                    }
-                                  },
-                                  child: const Text('Switch to Vendor'),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                      },
-                      svgAssetIcon: AppUiIcon.kyc,
+                    KuduMenuTile(
+                      svgIcon: AppUiIcon.storeFront,
+                      title: "My stores",
+                      onTap: () => const MyStoreScreenRoute().go(context),
                     ),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                      label: "Cart",
-                      onPressed: () {
-                        Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (context) => const CartMainScreen(),
-                          ),
-                        );
-                      },
-                      svgAssetIcon: AppUiIcon.cart,
+                    KuduMenuTile(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: "Wallet & payouts",
+                      onTap: () => KuduNav.push(context, const WalletScreen()),
                     ),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                      label: "Orders",
-                      onPressed: () {
-                        Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (context) => const OrderMainScreen(),
-                          ),
-                        );
-                      },
-                      svgAssetIcon: AppUiIcon.cart,
+                    KuduMenuTile(
+                      icon: Icons.workspace_premium_outlined,
+                      title: "Subscription",
+                      onTap: () =>
+                          const SubscriptionScreenRoute().push(context),
                     ),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                      label: "Layaway & Installments",
-                      onPressed: () {
-                        Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (context) => const InstallmentsScreen(),
-                          ),
-                        );
-                      },
-                      icon: Icons.calendar_month_outlined,
+                    KuduMenuTile(
+                      icon: Icons.verified_user_outlined,
+                      title: "KYC verification",
+                      onTap: () => const EditKYCScreenRoute().push(context),
                     ),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                      label: "My Offers & Negotiations",
-                      onPressed: () {
-                        Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (context) => const OffersScreen(),
-                          ),
-                        );
-                      },
-                      icon: Icons.local_offer_outlined,
-                    ),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                        label: "Bookmarked Items",
-                        onPressed: () =>
-                            const BookmarkedProductsScreenRoute().push(context),
-                        svgAssetIcon: AppUiIcon.bookmarkOutline),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    _ProfileItem(
-                        label: "Settings",
-                        onPressed: () =>
-                            const SettingsScreenRoute().push(context),
-                        svgAssetIcon: AppUiIcon.settings),
-                    const SizedBox(height: 25),
-                    const CustomDivider(withoutMargin: true),
-                    const SizedBox(height: 25),
-                    if (model.accountType == 'Vendor')
-                      _ProfileItem(
-                        label: "Subscription",
-                        onPressed: () =>
-                            const SubscriptionScreenRoute().push(context),
-                        svgAssetIcon: AppUiIcon.subscription,
-                      ),
                   ],
+                )
+              else
+                KuduFeatureBanner(
+                  eyebrow: "Sell on KuduMart",
+                  title: "Turn what you have into income",
+                  message: "Open a store, list in minutes, get paid securely.",
+                  illustration: AppUiImage.illoStore,
+                  actionLabel: "Become a vendor",
+                  onTap: () => VendorSwitch.promptBecomeVendor(context),
                 ),
-              ));
+              const SizedBox(height: 20),
+              KuduMenuGroup(
+                title: "Help & legal",
+                children: [
+                  KuduMenuTile(
+                    icon: Icons.support_agent_rounded,
+                    title: "Help centre & FAQs",
+                    onTap: () => const FAQScreenRoute().push(context),
+                  ),
+                  KuduMenuTile(
+                    icon: Icons.shield_outlined,
+                    title: "Security & privacy",
+                    onTap: () =>
+                        const SecurityAndPrivacyScreenRoute().push(context),
+                  ),
+                  KuduMenuTile(
+                    icon: Icons.description_outlined,
+                    title: "Terms & conditions",
+                    onTap: () =>
+                        const TermsAndConditionsScreenRoute().push(context),
+                  ),
+                  KuduMenuTile(
+                    icon: Icons.info_outline_rounded,
+                    title: "About KuduMart",
+                    onTap: () => const AboutUsScreenRoute().push(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              KuduMenuGroup(
+                children: [
+                  KuduMenuTile(
+                    icon: Icons.logout_rounded,
+                    title: "Log out",
+                    destructive: true,
+                    onTap: () => _logout(context),
+                  ),
+                ],
+              ),
+            ],
+          );
         },
       ),
     );
   }
 
-  _logout(BuildContext context) {
-    AppUiOverlay().showActionDialog(context, "logout",
-        title: "Confirm Logout",
-        info: "Are you sure you want to logout?",
-        okayButtonText: "Logout", onPressedOkayButton: () {
-      StorageService().removeBool('isLoggedIn');
-      StorageService().removeString('userDetails');
-      StorageService().removeString('showBalance');
-      UserDataService().clearUserData();
-      // Navigator.of(context).pushAndRemoveUntil(
-      //   MaterialPageRoute(
-      //     builder: (context) => const SignInScreen(),
-      //   ),
-      //   (Route<dynamic> route) => false,
-      // );
-      // const OnboardingScreenRoute().pushReplacement(context);
-      const SignInScreenRoute().go(context);
-    });
+  Future<void> _logout(BuildContext context) async {
+    final confirmed = await KuduModal.showConfirm(
+      context: context,
+      title: "Log out?",
+      description:
+          "You'll need to sign in again to see your orders, messages and cart.",
+      confirmLabel: "Log out",
+      isDanger: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    StorageService().removeBool('isLoggedIn');
+    StorageService().removeString('userDetails');
+    StorageService().removeString('showBalance');
+    UserDataService().clearUserData();
+    const SignInScreenRoute().go(context);
+  }
+}
+
+/// Four big shortcuts under the profile card — the things people open most.
+class _ShortcutRow extends StatelessWidget {
+  final bool isVendor;
+  const _ShortcutRow({required this.isVendor});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (Icons.receipt_long_outlined, "Orders",
+          () => KuduNav.push(context, const OrderMainScreen())),
+      (Icons.shopping_bag_outlined, "Cart",
+          () => KuduNav.push(context, const CartMainScreen())),
+      (Icons.bookmark_border_rounded, "Saved",
+          () => const BookmarkedProductsScreenRoute().push(context)),
+      (Icons.notifications_none_rounded, "Alerts",
+          () => const NotificationsScreenRoute().push(context)),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: KuduPressable(
+              onTap: items[i].$3,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  color: KuduColors.surface,
+                  borderRadius: KuduRadii.circular(KuduRadii.lg),
+                  border: Border.all(color: KuduColors.borderSubtle),
+                ),
+                child: Column(
+                  children: [
+                    Icon(items[i].$1, size: 22, color: KuduColors.navy),
+                    const SizedBox(height: 6),
+                    Text(
+                      items[i].$2,
+                      style: KuduTypography.labelMedium.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }

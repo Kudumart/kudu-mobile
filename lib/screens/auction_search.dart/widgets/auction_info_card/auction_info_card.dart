@@ -11,13 +11,13 @@ class _AuctionInfoCard extends StatelessWidget {
       builder: (context) {
         if(isLoading){
           return Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
+            baseColor: KuduColors.border,
+            highlightColor: KuduColors.surfaceMuted,
             child: Container(
               width:  350,
               height: context.height * 0.3,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: KuduColors.border,
                 borderRadius: BorderRadius.circular(11.0),
               ),
             ),
@@ -27,22 +27,14 @@ class _AuctionInfoCard extends StatelessWidget {
         return Container(
           height: 350,
           margin: const EdgeInsets.only(
-              bottom: 22,
+              bottom: 12,
               right: UiConstant.horizontalPadding,
               left: UiConstant.horizontalPadding),
           padding: const EdgeInsets.fromLTRB(19, 20, 15, 13),
           decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFDDDDDD)),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x40C9C9C9),
-                  offset: Offset(0, 4),
-                  blurRadius: 18,
-                  spreadRadius: 0,
-                )
-              ]),
+              color: KuduColors.surface,
+              border: Border.all(color: KuduColors.borderSubtle),
+              borderRadius: KuduRadii.circular(KuduRadii.lg)),
           child: Column(
             children: [
               // title, location, and store name
@@ -58,10 +50,7 @@ class _AuctionInfoCard extends StatelessWidget {
                       children: [
                         Text(
                           product.name ?? "",
-                          style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF5F5F5F)),
+                          style: KuduTypography.titleLarge.copyWith(fontSize: 15),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -141,8 +130,8 @@ class _AuctionInfoCard extends StatelessWidget {
                         style: ButtonStyle(
                           backgroundColor: WidgetStateProperty.resolveWith<Color>(
                               (_) => (product.auctionStatus ?? '').toLowerCase() == 'ended'
-                                  ? Colors.grey
-                                  : const Color(0xFF1254FF)),
+                                  ? KuduColors.muted
+                                  : KuduColors.info),
                           shape: WidgetStateProperty.resolveWith<OutlinedBorder>(
                               (_) => RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(7))),

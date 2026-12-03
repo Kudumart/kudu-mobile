@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/tokens/kudu_colors.dart';
 
+/// Backward-compatible color aliases pointing to [KuduColors].
+/// Prefer importing `package:kudu/core/design_system/design_system.dart`
+/// and using [KuduColors] directly in redesigned screens.
 abstract class AppUiColor {
-  static const Color primary = Color(0xFFFF6F22);
-  static const Color buttonFillGrey200 = Color(0xFFF1F1F1);
-  static const Color grey50 = Color(0xFFFAFAFA);
-  static const Color textBlue = Color(0xFF0087E8);
-  static const Color iconBlack = Color(0xFF6C6C6C);
-  static const Color borderline = Color(0xFFE9E9E9);
-  static const Color ghostWhite = Color(0xFFF9F9F9);
+  static const Color primary = KuduColors.primary;
+  static const Color buttonFillGrey200 = KuduColors.surfaceMuted;
+  static const Color grey50 = KuduColors.surfaceAlt;
+  static const Color textBlue = KuduColors.info;
+  static const Color iconBlack = KuduColors.muted;
+  static const Color borderline = KuduColors.border;
+  static const Color ghostWhite = KuduColors.cream;
 }

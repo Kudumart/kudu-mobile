@@ -1,27 +1,14 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:html/parser.dart';
+import 'package:kudu/core/images.dart';
 import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
 import 'package:kudu/core/shared_widgets/app_image.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import 'package:kudu/screens/jobs/job_details_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:stacked/stacked.dart';
 
 import '../../models/advert/advert_model.dart';
-import '../../models/enums_and_extensions.dart';
-import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
-import '../../models/search_filter.dart';
-import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
-import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
 import '../product_search/screen.dart';
 import 'create_advert_screen.dart';
@@ -69,35 +56,38 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
             await loadAdverts(force: true,showLoader: false);
           },
           child: Scaffold(
-            appBar: AppBar(
-              title: const Text(
-                "Adverts",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-              ),
-              centerTitle: false,
-              bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
+        backgroundColor: KuduColors.cream,
+            appBar: KuduAppBar(
+        title: "Adverts",
+        onBack: (){
+                  Navigator.of(context).pop();
+                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
+                },
+        bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
                 if(mounted){
                   setState(() {
 
                   });
                 }
               },hint: "Search Available Adverts",),
-              titleSpacing: 0,
-              leading: AppBackButton(
-                onPressed: (){
-                  Navigator.of(context).pop();
-                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
-                },
-              ),
-            ),
+      ),
             body: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 24, UiConstant.horizontalPadding, 10),
                 child: Builder(
                   builder: (context) {
                     if(adverts.isEmpty && !loading){
-                      return const SingleChildScrollView(
-                        physics: AlwaysScrollableScrollPhysics(),
-                        child: Center(child: Text("No Adverts Available"),),
+                      return SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: KuduIllustratedState(
+                          illustration: AppUiImage.illoStore,
+                          title: "No adverts yet",
+                          message: "Promote a product to reach more buyers across KuduMart.",
+                          actionLabel: "Create an advert",
+                          onAction: () async {
+                            await KuduNav.push(context, const CreateAdvertScreen());
+                            loadAdverts(force: true, showLoader: false);
+                          },
+                        ),
                       );
                     }
 
@@ -135,7 +125,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w500,
-                                          color: Colors.black,
+                                          color: KuduColors.ink,
                                         ),
                                       ),
                                       5.height,
@@ -144,7 +134,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.black,
+                                          color: KuduColors.ink,
                                         ),
                                       ),
                                       Text(
@@ -152,7 +142,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w400,
-                                          color: Colors.black,
+                                          color: KuduColors.ink,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -162,7 +152,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.black,
+                                          color: KuduColors.ink,
                                         ),
                                       ),
                                       Text(
@@ -170,7 +160,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w400,
-                                          color: Colors.black,
+                                          color: KuduColors.ink,
                                         ),
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
@@ -183,7 +173,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                             ),
                             InkWell(
                               onTap: () async {
-                                await Navigator.of(context).push(MaterialPageRoute(builder: (context) => CreateAdvertScreen(dataToEdit: advert)));
+                                await KuduNav.push(context, CreateAdvertScreen(dataToEdit: advert));
                                 loadAdverts(force: true,showLoader: false);
                               },
                               child: const SizedBox(
@@ -195,7 +185,7 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.black,
+                                      color: KuduColors.ink,
                                     ),
                                   ),
                                 ),
@@ -208,16 +198,14 @@ class _AdvertsScreenState extends State<AdvertsScreen> {
                     );
                   },
                 )),
-            floatingActionButton: FloatingActionButton(
+            floatingActionButton: FloatingActionButton.extended(
               onPressed: () async {
-                await Navigator.of(context).push(MaterialPageRoute(builder: (context) => const CreateAdvertScreen()));
+                await KuduNav.push(context, const CreateAdvertScreen());
                 loadAdverts(force: true,showLoader: false);
               },
-              backgroundColor: AppUiColor.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(360),
-              ),
-              child: const Icon(Icons.add, color: Colors.white),
+              icon: const Icon(Icons.campaign_outlined),
+              label: Text("New advert",
+                  style: KuduTypography.labelLarge.copyWith(color: Colors.white)),
             ),
           ),
         ),

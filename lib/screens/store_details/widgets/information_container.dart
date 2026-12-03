@@ -15,10 +15,11 @@ class _InformationContainer extends StatelessWidget {
       ));
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 25),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: Colors.white,
+        borderRadius: KuduRadii.circular(KuduRadii.xl),
+        color: KuduColors.surface,
+        border: Border.all(color: KuduColors.borderSubtle),
       ),
       child: Column(
         children: items,
@@ -35,11 +36,10 @@ class _DataItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 88.73,
-      padding: const EdgeInsets.symmetric(vertical: 21),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
           border: showBottomBorder
-              ? const Border(bottom: BorderSide(color: AppUiColor.borderline))
+              ? const Border(bottom: BorderSide(color: KuduColors.borderSubtle))
               : null),
       child: Row(
         children: [
@@ -47,27 +47,16 @@ class _DataItemView extends StatelessWidget {
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(item.name, style: KuduTypography.bodySmall),
+              const SizedBox(height: 2),
               Text(
-                item.value,
-                style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.blue),
+                item.value.isEmpty ? "—" : item.value,
+                style: KuduTypography.titleMedium,
               ),
-              const SizedBox(height: 4),
-              Text(
-                item.name,
-                style:
-                    const TextStyle(fontSize: 12.5, color: Color(0xFFB0B0B0)),
-              )
             ],
           )),
-          if (item.actionText != null)
-            GestureDetector(
-              onTap: item.onClickActionText,
-              child: Text(item.actionText!,
-                  style: const TextStyle(fontSize: 13, color: Colors.blue)),
-            )
+          if ((item.actionText ?? "").isNotEmpty)
+            KuduBadge(label: item.actionText!, tone: KuduBadgeTone.primary)
         ],
       ),
     );

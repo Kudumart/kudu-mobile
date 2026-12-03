@@ -59,22 +59,27 @@ class _QuickShopProductsViewState extends State<_QuickShopProductsView> {
     if (productList.isEmpty) {
       final selectedCountry = Provider.of<CountryService>(context, listen: false).selectedCountry;
       return Container(
-        height: 140,
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        alignment: Alignment.center,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade200),
+          color: KuduColors.surface,
+          borderRadius: KuduRadii.circular(KuduRadii.xl),
+          border: Border.all(color: KuduColors.borderSubtle),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
           children: [
-            Icon(Icons.storefront_outlined, size: 36, color: Colors.grey.shade400),
-            const SizedBox(height: 8),
-            Text(
-              "No products listed in ${selectedCountry.label} (${selectedCountry.value}) yet.",
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+            Image.asset(AppUiImage.illoBag, height: 72),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Nothing listed in ${selectedCountry.label} yet",
+                      style: KuduTypography.titleMedium),
+                  const SizedBox(height: 2),
+                  Text("Try another country from the top bar, or check back soon.",
+                      style: KuduTypography.bodySmall),
+                ],
+              ),
             ),
           ],
         ),
@@ -88,7 +93,7 @@ class _QuickShopProductsViewState extends State<_QuickShopProductsView> {
         itemCount: productList.length,
         itemBuilder: (context, index) {
           return Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: 10),
             child: ProductCardView1(productList[index]),
           );
         },

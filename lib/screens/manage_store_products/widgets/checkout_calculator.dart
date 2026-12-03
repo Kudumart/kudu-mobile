@@ -32,10 +32,10 @@ class _CalculatorEntry extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label,
-            style: const TextStyle(color: Color(0xFF9E9E9E), fontSize: 14)),
+            style: const TextStyle(color: KuduColors.muted, fontSize: 14)),
         Text(formattedPrice,
             style: const TextStyle(
-                color: Colors.black,
+                color: KuduColors.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w500)),
       ],

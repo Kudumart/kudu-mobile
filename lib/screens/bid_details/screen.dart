@@ -1,11 +1,11 @@
 import 'dart:developer';
+import 'package:kudu/core/design_system/design_system.dart';
 
 import 'package:date_format/date_format.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:intl/intl.dart';
-import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/constants.dart';
 import 'package:kudu/core/extensions.dart';
@@ -16,11 +16,10 @@ import 'package:kudu/providers/home_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../core/shared_widgets/auction_video_player.dart';
 import '../../core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import '../../models/auction.dart';
 import '../../models/enums_and_extensions.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../models/home/products_list_model.dart';
 
 part 'widgets/image_view.dart';
@@ -31,23 +30,36 @@ part 'widgets/auction_information.dart';
 part 'widgets/key_value_pair_viewer.dart';
 part 'widgets/vendor_information.dart';
 
-class BidDetailsScreen extends StatelessWidget {
+class BidDetailsScreen extends StatefulWidget {
   final ProductData product;
   const BidDetailsScreen(this.product, {super.key});
+
+  @override
+  State<BidDetailsScreen> createState() => _BidDetailsScreenState();
+}
+
+class _BidDetailsScreenState extends State<BidDetailsScreen> {
+  late bool _showVideo;
+
+  ProductData get product => widget.product;
+  bool get _hasVideo => product.video != null && product.video!.trim().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _showVideo = _hasVideo;
+  }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: Scaffold(
-          backgroundColor: Colors.white,
-          appBar: AppBar(
-            leading: const AppBackButton(),
-            titleSpacing: 0,
-            title: Text(product.name ?? "", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-            centerTitle: false,
-            forceMaterialTransparency: true,
-          ),
+          backgroundColor: KuduColors.cream,
+          appBar: KuduAppBar(
+        title: product.name ?? "Auction",
+        subtitle: "Live auction",
+      ),
           body: SafeArea(
             minimum: const EdgeInsets.only(top: 10, bottom: 10),
             child: SingleChildScrollView(
@@ -55,11 +67,68 @@ class BidDetailsScreen extends StatelessWidget {
                 children: [
                   SizedBox(
                     height: 280,
-                    child: ImageView(
-                      imageUrls: productImages,
-                      status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
-                      product: product,
-                      showBookmarkButton: false,
+                    child: Stack(
+                      children: [
+                        if (_hasVideo && _showVideo)
+                          AuctionVideoPlayer(
+                            videoUrl: product.video!,
+                            posterUrl: product.imageUrl,
+                            height: 280,
+                          )
+                        else
+                          ImageView(
+                            imageUrls: productImages,
+                            status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
+                            product: product,
+                            showBookmarkButton: false,
+                          ),
+                        if (_hasVideo)
+                          Positioned(
+                            top: 12,
+                            right: 12,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: KuduColors.ink.withOpacity(0.65),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              padding: const EdgeInsets.all(3),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => setState(() => _showVideo = true),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: _showVideo ? KuduColors.primary : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.play_arrow_rounded, size: 15, color: Colors.white),
+                                          SizedBox(width: 3),
+                                          Text('Video', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => setState(() => _showVideo = false),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: !_showVideo ? KuduColors.primary : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Text('Photos', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   // Padding(
@@ -93,7 +162,7 @@ class BidDetailsScreen extends StatelessWidget {
                                   VisualDensity.adaptivePlatformDensity,
                               backgroundColor:
                                   WidgetStateProperty.resolveWith<Color>(
-                                      (_) => const Color(0xFFFF0F00)),
+                                      (_) => KuduColors.danger),
                               shape: WidgetStateProperty.resolveWith<
                                       OutlinedBorder>(
                                   (_) => RoundedRectangleBorder(

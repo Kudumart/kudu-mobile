@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/images.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/colors.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/shared_widgets/overlay/overlay.dart';
 import '../../providers/home_provider.dart';
 
@@ -44,14 +46,14 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
   Color _statusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'completed':
-        return const Color(0xFF16A34A);
+        return KuduColors.success;
       case 'active':
         return AppUiColor.primary;
       case 'cancelled':
       case 'defaulted':
-        return Colors.red;
+        return KuduColors.danger;
       default:
-        return Colors.orange;
+        return KuduColors.primary;
     }
   }
 
@@ -98,7 +100,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                   ],
                   const Text(
                     "Payments are held in secure escrow until your final installment is complete and the product is delivered.",
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(fontSize: 12, color: KuduColors.muted),
                   ),
                 ],
               ),
@@ -144,7 +146,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
       final amountToPay = (num.tryParse(prepared['amountToPay']?.toString() ?? "0") ?? 0).toDouble();
 
       if (isPureWallet && refId.isNotEmpty) {
+        AppUiOverlay.showLoadingIndicator(context);
         final confirmed = await homeViewModel.confirmMilestonePayment(milestoneId, refId);
+        AppUiOverlay.dismissLoadingIndicator();
         if (confirmed && mounted) {
           AppUiOverlay().showSuccessSnackbarMessage(context, message: "Milestone paid successfully via wallet!");
           await _loadPlans();
@@ -164,7 +168,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         );
 
         if (payResult != null && payResult.reference != null && payResult.reference!.isNotEmpty) {
+          AppUiOverlay.showLoadingIndicator(context);
           final confirmed = await homeViewModel.confirmMilestonePayment(milestoneId, payResult.reference!);
+          AppUiOverlay.dismissLoadingIndicator();
           if (confirmed && mounted) {
             AppUiOverlay().showSuccessSnackbarMessage(context, message: "Milestone payment confirmed!");
             await _loadPlans();
@@ -187,22 +193,14 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
     final planId = plan['id']?.toString() ?? "";
     if (planId.isEmpty) return;
 
-    final confirm = await showDialog<bool>(
+    final confirm = await KuduModal.showConfirm(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Cancel Installment Plan"),
-        content: const Text(
-          "Are you sure you want to cancel this layaway plan? Any refundable balance will be credited to your KuduMart wallet minus the standard layaway cancellation fee.",
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Keep Plan")),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text("Cancel Plan"),
-          ),
-        ],
-      ),
+      title: "Cancel this plan?",
+      description:
+          "Any refundable balance goes to your KuduMart wallet, minus the standard layaway cancellation fee.",
+      confirmLabel: "Cancel plan",
+      cancelLabel: "Keep plan",
+      isDanger: true,
     );
 
     if (confirm != true) return;
@@ -221,62 +219,105 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: const Text(
-          "Layaway & Installments",
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: false,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Layaway & installments",
+        subtitle: "Pay over time, get it when it's paid",
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _plans.isEmpty
-              ? _buildEmptyState()
-              : RefreshIndicator(
-                  onRefresh: _loadPlans,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _plans.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      final plan = _plans[index];
-                      return _buildPlanCard(plan);
-                    },
+          ? const KuduLoader(message: "Loading your plans…")
+          : RefreshIndicator(
+              color: KuduColors.primary,
+              onRefresh: _loadPlans,
+              child: _plans.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [_buildEmptyState()],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics()),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                      itemCount: _plans.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        if (index == 0) return _buildSummary();
+                        return _buildPlanCard(_plans[index - 1]);
+                      },
+                    ),
+            ),
+    );
+  }
+
+  Widget _buildSummary() {
+    final active = _plans
+        .where((p) => (p['status']?.toString().toLowerCase() ?? 'active') == 'active')
+        .length;
+    var paid = 0, total = 0;
+    for (final p in _plans) {
+      final ms = (p['milestones'] as List? ?? []);
+      total += ms.length;
+      paid += ms.where((m) => m['status']?.toString().toLowerCase() == 'paid').length;
+    }
+    return Container(
+      height: 150,
+      decoration: BoxDecoration(
+        color: KuduColors.navy,
+        borderRadius: KuduRadii.circular(KuduRadii.xl),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -12,
+            bottom: -6,
+            top: 12,
+            child: Image.asset(AppUiImage.illoInstallments, fit: BoxFit.contain),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 140, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const KuduEyebrowLabel("Your plans", color: KuduColors.primaryLight),
+                const SizedBox(height: 6),
+                Text(
+                  active == 1 ? "1 active plan" : "$active active plans",
+                  style: KuduTypography.headlineLarge.copyWith(color: Colors.white),
+                ),
+                const Spacer(),
+                Text(
+                  "$paid of $total payments made",
+                  style: KuduTypography.bodySmall
+                      .copyWith(color: KuduColors.textOnDarkMuted),
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 0 : paid / total,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    color: KuduColors.primary,
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppUiColor.primary.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.calendar_month_outlined, size: 48, color: AppUiColor.primary),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              "No Active Installment Plans",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              "You can buy products on KuduMart in convenient installments. Choose 'Pay in Installments' during checkout to get started.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey, height: 1.4),
-            ),
-          ],
-        ),
-      ),
+    return KuduIllustratedState(
+      illustration: AppUiImage.illoInstallments,
+      illustrationHeight: 180,
+      title: "No installment plans yet",
+      message:
+          "Buy now and spread the cost. Choose “Pay in installments” at checkout on eligible items.",
+      actionLabel: "Find eligible items",
+      onAction: () => const HomeScreenRoute().go(context),
     );
   }
 
@@ -295,16 +336,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: KuduColors.surface,
+        borderRadius: KuduRadii.circular(KuduRadii.lg),
+        border: Border.all(color: KuduColors.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -326,7 +360,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                       errorBuilder: (_, __, ___) => Container(
                         width: 52,
                         height: 52,
-                        color: Colors.grey[100],
+                        color: KuduColors.surfaceMuted,
                         child: const Icon(Icons.image_not_supported_outlined, size: 20),
                       ),
                     ),
@@ -345,7 +379,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         "Total: ${_formatMoney(totalAmount)}",
-                        style: TextStyle(fontSize: 13, color: Colors.grey[700], fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 13, color: KuduColors.textSecondary, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -388,9 +422,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: progress,
-                backgroundColor: Colors.grey[200],
+                backgroundColor: KuduColors.surfaceMuted,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  status == 'completed' ? const Color(0xFF16A34A) : AppUiColor.primary,
+                  status == 'completed' ? KuduColors.success : AppUiColor.primary,
                 ),
                 minHeight: 6,
               ),
@@ -403,7 +437,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: status == 'completed' ? const Color(0xFF16A34A) : Colors.grey[700],
+                color: status == 'completed' ? KuduColors.success : KuduColors.textSecondary,
               ),
             ),
             const SizedBox(height: 12),
@@ -434,10 +468,10 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isPaid ? const Color(0xFFF0FDF4) : const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(8),
+                  color: isPaid ? const Color(0xFFF0FDF4) : KuduColors.surfaceMuted,
+                  borderRadius: KuduRadii.circular(KuduRadii.lg),
                   border: Border.all(
-                    color: isPaid ? const Color(0xFFBBF7D0) : const Color(0xFFE5E7EB),
+                    color: isPaid ? const Color(0xFFBBF7D0) : KuduColors.border,
                   ),
                 ),
                 child: Row(
@@ -445,7 +479,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                     Icon(
                       isPaid ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                       size: 18,
-                      color: isPaid ? const Color(0xFF16A34A) : Colors.grey,
+                      color: isPaid ? KuduColors.success : KuduColors.muted,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -457,13 +491,13 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: isPaid ? const Color(0xFF16A34A) : Colors.black87,
+                              color: isPaid ? KuduColors.success : KuduColors.ink,
                             ),
                           ),
                           if (formattedDue.isNotEmpty)
                             Text(
                               isPaid ? "Paid" : "Due: $formattedDue",
-                              style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                              style: TextStyle(fontSize: 11, color: KuduColors.textSecondary),
                             ),
                         ],
                       ),
@@ -496,7 +530,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.red[700],
+                    foregroundColor: KuduColors.danger,
                     textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   onPressed: () => _cancelPlan(plan),

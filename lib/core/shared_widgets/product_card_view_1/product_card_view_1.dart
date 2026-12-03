@@ -5,14 +5,13 @@ import 'package:intl/intl.dart';
 import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/extensions.dart';
 import 'package:kudu/core/shared_widgets/app_image.dart';
-import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../models/enums_and_extensions.dart';
 import '../../../models/home/products_list_model.dart';
-import '../../../models/product.dart';
 import '../../colors.dart';
 import '../../constants.dart';
+import '../../design_system/design_system.dart';
 import '../../images.dart';
 import '../bookmark_button.dart';
 import '../product_condition.dart';
@@ -57,7 +56,7 @@ class ProductCardView1 extends StatelessWidget {
       );
     }
 
-    return GestureDetector(
+    return KuduPressable(
       onTap: () {
         if (product.isSoldOut) {
           return;
@@ -69,36 +68,41 @@ class ProductCardView1 extends StatelessWidget {
         }
       },
       child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
         constraints: BoxConstraints(
           maxWidth: _widthPerProductCard(context),
-          maxHeight: 287,
+          maxHeight: 292,
         ),
         decoration: BoxDecoration(
-          border: Border.all(color: AppUiColor.borderline),
-          borderRadius: BorderRadius.circular(11),
-          color: Colors.white,
+          border: Border.all(color: KuduColors.borderSubtle),
+          borderRadius: BorderRadius.circular(16),
+          color: KuduColors.surface,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: ImageView(
-                imageUrls: productImages,
-                status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
-                product: product,
-                showVerifiedStatus: showVerifiedStatus,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: ImageView(
+                  imageUrls: productImages,
+                  status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
+                  product: product,
+                  showVerifiedStatus: showVerifiedStatus,
+                ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               product.name ?? "",
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF222222),
-                fontWeight: FontWeight.w500,
+                fontSize: 13.5,
+                color: KuduColors.ink,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+                letterSpacing: -0.1,
               ),
             ),
             const SizedBox(height: 6),

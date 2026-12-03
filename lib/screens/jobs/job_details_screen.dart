@@ -1,32 +1,21 @@
 import 'dart:io';
+import 'package:kudu/core/design_system/design_system.dart';
 
-import 'package:date_format/date_format.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
-import 'package:html/parser.dart';
 import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/shared_widgets/app_image.dart';
 import '../../core/utils/input_validators.dart';
-import '../../models/enums_and_extensions.dart';
-import '../../models/home/products_list_model.dart';
 import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
-import '../../models/search_filter.dart';
 import '../../core/colors.dart';
 import '../../core/constants.dart';
-import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
 import '../add_product/screen.dart';
-import '../product_search/screen.dart';
 
 class JobsDetailsScreen extends StatefulWidget {
   const JobsDetailsScreen({super.key, required this.job});
@@ -77,20 +66,14 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
       child: GestureDetector(
           onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           child: Scaffold(
-            appBar: AppBar(
-              title: const Text(
-                "Job Details",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-              ),
-              centerTitle: false,
-              titleSpacing: 0,
-              leading: AppBackButton(
-                onPressed: (){
+        backgroundColor: KuduColors.cream,
+            appBar: KuduAppBar(
+        title: "Job details",
+        onBack: (){
                   Navigator.of(context).pop();
                   Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
                 },
-              ),
-            ),
+      ),
             body: SafeArea(
               minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
               child: SingleChildScrollView(
@@ -110,7 +93,7 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black,
+                          color: KuduColors.ink,
                         ),
                       ),
                       Row(
@@ -122,18 +105,18 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
-                              color: Colors.black,
+                              color: KuduColors.ink,
                             ),
                           ),
                           20.width,
-                          const Icon(Icons.access_time_filled, size: 16, color: Colors.blue),
+                          const Icon(Icons.access_time_filled, size: 16, color: KuduColors.info),
                           2.width,
                           Text(
                             job.jobType ?? "",
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
-                              color: Colors.black,
+                              color: KuduColors.ink,
                             ),
                           ),
                         ],
@@ -146,7 +129,7 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
                         textStyle: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Colors.black,
+                          color: KuduColors.ink,
                         ),
                       ),
                       5.height,
@@ -158,7 +141,7 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black,
+                          color: KuduColors.ink,
                         ),
                       ),
                       const Text(
@@ -166,7 +149,7 @@ class _JobsDetailsScreenState extends State<JobsDetailsScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: Colors.black,
+                          color: KuduColors.ink,
                         ),
                       ),
                       10.height,

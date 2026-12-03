@@ -38,7 +38,7 @@ class _Title extends StatelessWidget {
     return Text(
       value,
       style: const TextStyle(
-          fontSize: 13, color: Colors.black, fontWeight: FontWeight.w500),
+          fontSize: 13, color: KuduColors.ink, fontWeight: FontWeight.w500),
     );
   }
 }
@@ -52,7 +52,7 @@ class _Value extends StatelessWidget {
     return Text(
       value,
       style: const TextStyle(
-          fontSize: 13, color: Color(0xFF5F5F5F), fontWeight: FontWeight.w400),
+          fontSize: 13, color: KuduColors.muted, fontWeight: FontWeight.w400),
     );
   }
 }

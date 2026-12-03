@@ -30,7 +30,7 @@ class _OTPInput extends StatelessWidget {
           activeColor: AppUiColor.buttonFillGrey200,
           inactiveColor: AppUiColor.buttonFillGrey200,
         ),
-        cursorColor: Colors.grey,
+        cursorColor: KuduColors.muted,
         enableActiveFill: true,
       ),
     );

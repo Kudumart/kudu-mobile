@@ -36,13 +36,13 @@ class _MoreInfo extends StatelessWidget {
   Color _statusColor() {
     switch (status) {
       case AuctionStatus.ongoing:
-        return Colors.green;
+        return KuduColors.success;
       case AuctionStatus.upcoming:
         return const Color.fromARGB(255, 255, 156, 34);
       case AuctionStatus.closed:
         return AppUiColor.iconBlack;
       default:
-        return Colors.black;
+        return KuduColors.ink;
     }
   }
 }
@@ -56,7 +56,7 @@ class _Title extends StatelessWidget {
     return Text(
       value,
       style: const TextStyle(
-          fontSize: 13, color: Colors.black, fontWeight: FontWeight.w500),
+          fontSize: 13, color: KuduColors.ink, fontWeight: FontWeight.w500),
     );
   }
 }
@@ -72,7 +72,7 @@ class _Value extends StatelessWidget {
       value,
       style: TextStyle(
           fontSize: 13,
-          color: textColor ?? const Color(0xFF5F5F5F),
+          color: textColor ?? KuduColors.muted,
           fontWeight: FontWeight.w400),
     );
   }

@@ -10,8 +10,8 @@ class _VendorInformation extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 21, 16, 15),
       decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFDDDDDD)),
-          borderRadius: BorderRadius.circular(7)),
+          border: Border.all(color: KuduColors.border),
+          borderRadius: KuduRadii.circular(KuduRadii.lg)),
       child: Column(
         children: [
           const UserCircleAvatar("", circleRadius: 50, imageSize: Size(104, 104)),
@@ -87,13 +87,13 @@ class _StoreNameState extends State<_StoreName> {
               }
         
               return Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
+                baseColor: KuduColors.border,
+                highlightColor: KuduColors.surfaceMuted,
                 child: Container(
                   height: 20,
                   width: 100,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: KuduColors.border,
                     borderRadius: BorderRadius.circular(3.0),
                   ),
                 ),

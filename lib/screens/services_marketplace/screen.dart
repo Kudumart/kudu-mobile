@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/images.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/shared_widgets/app_image.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../models/services/service_models.dart';
 import '../../providers/home_provider.dart';
 import 'detail_screen.dart';
@@ -119,12 +120,10 @@ class _ServicesMarketplaceScreenState extends State<ServicesMarketplaceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppUiColor.ghostWhite,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text("Services", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        leading: AppBackButton(onPressed: () => Navigator.of(context).pop()),
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Services",
+        subtitle: "Hire trusted local professionals",
       ),
       body: SafeArea(
         minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 15, UiConstant.horizontalPadding, 10),
@@ -177,9 +176,17 @@ class _ServicesMarketplaceScreenState extends State<ServicesMarketplaceScreen> {
             ],
             Expanded(
               child: loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const KuduLoader(message: "Finding services…")
                   : services.isEmpty
-                      ? const Center(child: Text("No services found"))
+                      ? const Center(
+                          child: SingleChildScrollView(
+                            child: KuduIllustratedState(
+                              illustration: AppUiImage.illoStore,
+                              title: "No services found",
+                              message: "Try a different category or search term.",
+                            ),
+                          ),
+                        )
                       : RefreshIndicator(
                           onRefresh: () => loadServices(),
                           child: NotificationListener<ScrollNotification>(
@@ -203,9 +210,7 @@ class _ServicesMarketplaceScreenState extends State<ServicesMarketplaceScreen> {
                                 return _ServiceCard(
                                   service: service,
                                   onTap: () {
-                                    Navigator.of(context).push(MaterialPageRoute(
-                                      builder: (context) => ServiceDetailScreen(serviceId: service.id ?? ""),
-                                    ));
+                                    KuduNav.push(context, ServiceDetailScreen(serviceId: service.id ?? ""));
                                   },
                                 );
                               },
@@ -238,7 +243,7 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppUiColor.primary : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? AppUiColor.primary : Colors.grey.shade300),
+            border: Border.all(color: selected ? AppUiColor.primary : KuduColors.border),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -246,7 +251,7 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: selected ? Colors.white : Colors.black,
+              color: selected ? Colors.white : KuduColors.ink,
             ),
           ),
         ),

@@ -1,14 +1,8 @@
 import 'dart:async';
 
-import 'package:delightful_toast/delight_toast.dart';
-import 'package:delightful_toast/toast/utils/enums.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:kudu/core/colors.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 
-import '../../images.dart';
-import '../loading_indicator.dart';
-import '../app_button.dart';
 
 part 'background.dart';
 part 'success_dialog.dart';
@@ -165,16 +159,22 @@ class AppUiOverlay {
       return;
     }
     _loadingIndicatorEntry = OverlayEntry(builder: (context) {
-      return const _OverlayBackground(
+      return _OverlayBackground(
         absorbPointer: true,
-        child: SizedBox(
-          height: 90,
-          width: 90,
-          child: AppLoadingIndicator(),
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            color: KuduColors.surface,
+            borderRadius: KuduRadii.circular(KuduRadii.xl),
+            boxShadow: KuduShadows.elevated,
+          ),
+          alignment: Alignment.center,
+          child: const KuduSpinner(size: 28, stroke: 3),
         ),
       );
     });
-    Overlay.of(context).insert(_loadingIndicatorEntry!);
+    Overlay.of(context, rootOverlay: true).insert(_loadingIndicatorEntry!);
   }
 
   static dismissLoadingIndicator() {
@@ -186,249 +186,15 @@ class AppUiOverlay {
     _loadingIndicatorEntry = null;
   }
 
-  showSuccessSnackbarMessage(BuildContext context, {required String message}) {
-    DelightToastBar(
-      position: DelightSnackbarPosition.top,
-      autoDismiss: true,
-      snackbarDuration: const Duration(milliseconds: 3500),
-      builder: (context) => Material(
-        color: Colors.transparent,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.09),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: Color(0xFF10B981), width: 4.5),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          "Success",
-                          style: TextStyle(
-                            color: Color(0xFF111827),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          message,
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontWeight: FontWeight.w400,
-                            fontSize: 12.5,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ).show(context);
-  }
+  // All toasts render through the single KuduToast design.
+  showSuccessSnackbarMessage(BuildContext context, {required String message}) =>
+      KuduToast.show(context, message, type: KuduToastType.success);
 
-  showErrorSnackbarMessage(BuildContext context, {required String message}) {
-    DelightToastBar(
-      position: DelightSnackbarPosition.top,
-      autoDismiss: true,
-      snackbarDuration: const Duration(milliseconds: 4000),
-      builder: (context) => Material(
-        color: Colors.transparent,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFEE2E2), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.09),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: Color(0xFFEF4444), width: 4.5),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.priority_high_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          "Error",
-                          style: TextStyle(
-                            color: Color(0xFF111827),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          message,
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontWeight: FontWeight.w400,
-                            fontSize: 12.5,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ).show(context);
-  }
+  showErrorSnackbarMessage(BuildContext context, {required String message}) =>
+      KuduToast.show(context, message,
+          type: KuduToastType.error,
+          duration: const Duration(milliseconds: 4000));
 
-  showInfoSnackbarMessage(BuildContext context, {required String message}) {
-    DelightToastBar(
-      position: DelightSnackbarPosition.top,
-      autoDismiss: true,
-      snackbarDuration: const Duration(milliseconds: 3500),
-      builder: (context) => Material(
-        color: Colors.transparent,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFEF3C7), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.09),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: AppUiColor.primary, width: 4.5),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: AppUiColor.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.info_outline_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          "Notice",
-                          style: TextStyle(
-                            color: Color(0xFF111827),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          message,
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontWeight: FontWeight.w400,
-                            fontSize: 12.5,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ).show(context);
-  }
+  showInfoSnackbarMessage(BuildContext context, {required String message}) =>
+      KuduToast.show(context, message, type: KuduToastType.info);
 }

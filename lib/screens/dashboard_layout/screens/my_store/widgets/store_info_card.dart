@@ -12,125 +12,78 @@ class _StoreInfoCard extends StatelessWidget {
       key: Key(store.id ?? UniqueKey().toString()),
       direction: DismissDirection.endToStart,
       confirmDismiss: (direction) async {
-        final confirmed = await showDialog<bool>(
+        final confirmed = await KuduModal.showConfirm(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete Store'),
-            content: const Text(
-              'Are you sure you want to delete this store? This action cannot be undone.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.red,
-                ),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
+          title: 'Delete "${store.name ?? 'store'}"?',
+          description:
+              'All of this store\'s listings will be removed. This can\'t be undone.',
+          confirmLabel: 'Delete store',
+          isDanger: true,
         );
-
-        if (confirmed == true) {
-          // Delete the store
+        if (confirmed && context.mounted) {
           await Provider.of<HomeViewModel>(context, listen: false).deleteStore(
             context: context,
             storeId: store.id!,
           );
         }
-
-        // Return the confirmation result to determine if the item should be dismissed
-        return confirmed ?? false;
+        return confirmed;
       },
       background: Container(
-        height: 88,
         decoration: BoxDecoration(
-          color: Colors.red,
-          borderRadius: BorderRadius.circular(9),
+          color: KuduColors.danger,
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
         ),
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.delete,
-              color: Colors.white,
-            ),
-            SizedBox(height: 4),
-            Text(
-              'Delete',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.only(right: 24),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
-      child: GestureDetector(
-        onTap: () {
-          StoreDetailsScreenRoute(store).push(context);
-        },
+      child: KuduPressable(
+        onTap: () => StoreDetailsScreenRoute(store).push(context),
+        pressedScale: 0.98,
         child: Container(
-          height: 88,
-          padding: const EdgeInsets.fromLTRB(10, 20, 14, 20),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            border: Border.all(color: AppUiColor.borderline),
-            borderRadius: BorderRadius.circular(9),
-            color: Colors.white,
+            border: Border.all(color: KuduColors.borderSubtle),
+            borderRadius: KuduRadii.circular(KuduRadii.lg),
+            color: KuduColors.surface,
           ),
           child: Row(
             children: [
-              _BuildingIcon(
-                store: store,
-              ),
-              const SizedBox(width: 5),
+              _BuildingIcon(store: store),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      store.name!,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF2075B6),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    RichText(
-                      text: TextSpan(
-                        text: "created: ",
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            store.name ?? 'Store',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KuduTypography.titleLarge,
+                          ),
                         ),
-                        children: [
-                          TextSpan(
-                            text: formatDate(
-                                store.createdAt!, [dd, " ", MM, ", ", yyyy]),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppUiColor.primary,
-                            ),
-                          )
+                        if (store.isVerified == true) ...[
+                          const SizedBox(width: 6),
+                          const Icon(Icons.verified_rounded,
+                              size: 16, color: KuduColors.info),
                         ],
-                      ),
-                    )
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      store.createdAt != null
+                          ? "Since ${formatDate(store.createdAt!, [d, " ", M, " ", yyyy])}"
+                          : "Tap to manage",
+                      style: KuduTypography.bodySmall,
+                    ),
                   ],
                 ),
               ),
-              if (store.isVerified!)
-                Image.asset(
-                  AppUiImage.blueCheckmark,
-                  height: 24,
-                  width: 24,
-                  fit: BoxFit.contain,
-                )
+              const Icon(Icons.chevron_right_rounded,
+                  color: KuduColors.textLight),
             ],
           ),
         ),
@@ -146,41 +99,14 @@ class _BuildingIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppImage(
-      radius: 360,
-      height: 47,
-      width: 47,
-      backgroundColor: AppUiColor.primary,
-      imgUrl: (store.logo?.trim() ?? "").isNotEmpty ? store.logo! : AppUiIcon.building,
-      placeHolderColor: Colors.white,
+      radius: 16,
+      height: 52,
+      width: 52,
+      backgroundColor: KuduColors.primarySoft,
+      imgUrl: (store.logo?.trim() ?? "").isNotEmpty
+          ? store.logo!
+          : AppUiIcon.storeFront,
+      placeHolderColor: KuduColors.primary,
     );
-    return store.logo != ''
-        ? Container(
-            height: 60,
-            width: 60,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              image: DecorationImage(
-                image: CachedNetworkImageProvider(store.logo!),
-                fit: BoxFit.cover,
-              ),
-            ),
-          )
-        : Container(
-            height: 47,
-            width: 47,
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(
-              color: AppUiColor.primary,
-              shape: BoxShape.circle,
-            ),
-            child: SvgPicture.asset(
-              AppUiIcon.building,
-              height: 20,
-              width: 20,
-              fit: BoxFit.contain,
-              colorFilter:
-                  const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-            ),
-          );
   }
 }

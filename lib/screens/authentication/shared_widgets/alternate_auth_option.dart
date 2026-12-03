@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:kudu/core/colors.dart';
 import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 
 import '../../../models/enums_and_extensions.dart';
 
@@ -9,54 +9,55 @@ class AlternateAuthOption extends StatelessWidget {
   final String _actionButtonText;
   final String _introText;
   final bool _signInOnPressedActionButton;
+
   const AlternateAuthOption.login({super.key})
-      : _actionButtonText = "Log in",
+      : _actionButtonText = "Log in here",
         userType = UserType.unknown,
-        _introText = "Already have a Kudu account?",
+        _introText = "Have an account?",
         _signInOnPressedActionButton = true;
+
   const AlternateAuthOption.createAccount({required this.userType, super.key})
-      : _actionButtonText = "Create one",
+      : _actionButtonText = "Sign up here",
         _signInOnPressedActionButton = false,
         _introText = "Don't have an account?";
+
   const AlternateAuthOption.loginOnForgotPassword({super.key})
-      : _actionButtonText = "Log in",
+      : _actionButtonText = "Log in here",
         userType = UserType.unknown,
-        _signInOnPressedActionButton = true,
-        _introText = "Remember password?";
+        _introText = "Remember your password?",
+        _signInOnPressedActionButton = true;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(_introText,
-            style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: Colors.black)),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _onPressedActionButton(context),
-          child: Text(_actionButtonText,
-              style: const TextStyle(
-                  fontSize: 15,
-                  color: AppUiColor.textBlue,
-                  fontWeight: FontWeight.w500)),
-        ),
-        const SizedBox(width: 3),
-        GestureDetector(
-          onTap: () => _onPressedActionButton(context),
-          child: const Icon(
-            Icons.arrow_forward,
-            size: 16,
-            color: AppUiColor.textBlue,
+        Text(
+          _introText,
+          style: KuduTypography.bodyMedium.copyWith(
+            color: KuduColors.ink,
+            fontWeight: FontWeight.w500,
           ),
-        )
+        ),
+        const SizedBox(width: 6),
+        KuduPressable(
+          onTap: () => _onPressedActionButton(context),
+          pressedScale: 0.95,
+          child: Text(
+            _actionButtonText,
+            style: KuduTypography.bodyMedium.copyWith(
+              color: KuduColors.ink,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+              decorationColor: KuduColors.ink,
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  _onPressedActionButton(BuildContext context) {
+  void _onPressedActionButton(BuildContext context) {
     if (_signInOnPressedActionButton) {
       const SignInScreenRoute().push(context);
       return;

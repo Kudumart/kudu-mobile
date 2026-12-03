@@ -9,17 +9,13 @@ import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/constants.dart';
 import 'dart:developer' as dev;
 
-import 'package:kudu/core/services/profile_service.dart';
 import 'package:kudu/core/services/utility_storage_service.dart';
 import 'package:kudu/core/shared_widgets/overlay/overlay.dart';
 import 'package:kudu/core/strings.dart';
 import 'package:kudu/data/api/endpoints.dart';
-import 'package:kudu/data/api/model_error.dart';
 import 'package:kudu/models/currency_model.dart';
 import 'package:kudu/models/get_categories_model.dart';
 import 'package:kudu/models/get_product_model.dart';
-import 'package:kudu/models/get_store_model.dart';
-import 'package:kudu/models/user.dart';
 import 'package:kudu/models/vendor_dashboard_stats.dart';
 import 'package:kudu/services/currency_service.dart';
 import 'package:kudu/services/store_service.dart';
@@ -454,7 +450,7 @@ class StoreViewModel extends ChangeNotifier {
 
       //success
       if (response.statusCode == 200) {
-        //const MyStoreScreenRoute().pushReplacement(context);
+        //const MyStoreScreenRoute().go(context);
         await Provider.of<HomeViewModel>(context, listen: false).getStores(
           context: context,
           isLoading: false,
@@ -565,7 +561,7 @@ class StoreViewModel extends ChangeNotifier {
 
       //success
       if (response.statusCode == 200) {
-        const MyStoreScreenRoute().pushReplacement(context);
+        const MyStoreScreenRoute().go(context);
 
         AppUiOverlay.dismissLoadingIndicator();
         AppUiOverlay().showSuccessSnackbarMessage(
@@ -741,6 +737,27 @@ class StoreViewModel extends ChangeNotifier {
     return false;
   }
 
+  Future<String?> uploadAuctionVideo(File videoFile) async {
+    try {
+      final uri = Uri.parse('${ApiEndpoint.baseUrl}/api/upload/video');
+      final request = http.MultipartRequest('POST', uri)
+        ..headers['Authorization'] =
+            'Bearer ${StorageService().getString('token')}'
+        ..files.add(await http.MultipartFile.fromPath('video', videoFile.path));
+      final streamed = await request.send().timeout(const Duration(seconds: 120));
+      final body = await streamed.stream.bytesToString();
+      if (streamed.statusCode == 200 || streamed.statusCode == 201) {
+        final decoded = json.decode(body);
+        final data = decoded['data'];
+        if (data is String && data.isNotEmpty) return data;
+      }
+      dPrint('Video upload failed (${streamed.statusCode}): $body');
+    } catch (e) {
+      dPrint('Video upload error: $e');
+    }
+    return null;
+  }
+
   Future<bool> addAuctionProductToStore({
     required BuildContext context,
     required String storeId,
@@ -751,6 +768,7 @@ class StoreViewModel extends ChangeNotifier {
     required String specification,
     required String price,
     required String imageUrl,
+    String? videoUrl,
     required List<String> additionalImages,
     required String maxBidsPerUser,
     required String auctionStartDate,
@@ -789,6 +807,7 @@ class StoreViewModel extends ChangeNotifier {
                 "specification": specification,
                 "price": price,
                 "image": imageUrl,
+                if (videoUrl != null && videoUrl.isNotEmpty) "video": videoUrl,
                 "additionalImages": additionalImagesData,
                 "bidIncrement": bidIncrement,
                 "maxBidsPerUser": maxBidsPerUser,
@@ -1036,6 +1055,7 @@ class StoreViewModel extends ChangeNotifier {
     required String specification,
     required String price,
     required String imageUrl,
+    String? videoUrl,
     required List<String> additionalImages,
     required String maxBidsPerUser,
     required String auctionStartDate,
@@ -1075,6 +1095,7 @@ class StoreViewModel extends ChangeNotifier {
                 "specification": specification,
                 "price": price,
                 "image": imageUrl,
+                if (videoUrl != null && videoUrl.isNotEmpty) "video": videoUrl,
                 "additionalImages": additionalImagesData,
                 "bidIncrement": bidIncrement,
                 "maxBidsPerUser": maxBidsPerUser,

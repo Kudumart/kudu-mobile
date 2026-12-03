@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:kudu/core/colors.dart';
 import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/design_system/design_system.dart';
+import 'package:kudu/core/images.dart';
+import 'package:kudu/models/enums_and_extensions.dart';
 
-import '../../core/images.dart';
+class _OnboardingSlideData {
+  final String image;
+  final String title;
+  final String subtitle;
 
-part 'widgets/background.dart';
-part 'widgets/progress_indicator.dart';
+  const _OnboardingSlideData({
+    required this.image,
+    required this.title,
+    required this.subtitle,
+  });
+}
 
+/// Clean, airy minimalist onboarding screen with custom 3D studio illustrations.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -16,233 +26,272 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final List<String> _images = [
-    AppUiImage.animatedShopping,
-    AppUiImage.animatedMarketPlace,
-    AppUiImage.animatedBuy
+  static const List<_OnboardingSlideData> _slides = [
+    _OnboardingSlideData(
+      image: AppUiImage.onboarding1,
+      title: "Welcome to KuduMart!",
+      subtitle:
+          "Discover verified products from trusted sellers across Nigeria, delivered right to your door.",
+    ),
+    _OnboardingSlideData(
+      image: AppUiImage.onboarding2,
+      title: "Pay at Your Own Pace",
+      subtitle:
+          "Lock in items with a small deposit and complete your balance in flexible installment milestones.",
+    ),
+    _OnboardingSlideData(
+      image: AppUiImage.onboarding3,
+      title: "Buy, Bid & Sell Safely",
+      subtitle:
+          "Launch your storefront in minutes, join live auctions, and transact with full escrow protection.",
+    ),
   ];
 
-  final List<String> _titleTexts = [
-    "Looking for Great Deals on Products?",
-    "Got Something You Want to Sell?",
-    "Get Personalized Experience on Purchase",
-  ];
-
-  final List<String> _subtitleTexts = [
-    "Unlock endless deals and unique finds—right at your fingertips.",
-    "Share your items with thousands of buyers in just a few taps upload photos, set your price, and start earning!",
-    "Buy and sell with confidence. Our secure payment system protects both buyers and sellers every step of the way."
-  ];
-
+  final PageController _pageController = PageController(initialPage: 0);
   int _activeIndex = 0;
 
-  final PageController _imageScrollController = PageController(initialPage: 0);
-  final PageController _titleScrollController = PageController(initialPage: 0);
-  final PageController _subtitleScrollController =
-      PageController(initialPage: 0);
+  bool get _isLastSlide => _activeIndex == _slides.length - 1;
 
   @override
   void dispose() {
-    _imageScrollController.dispose();
-    _titleScrollController.dispose();
-    _subtitleScrollController.dispose();
+    _pageController.dispose();
     super.dispose();
+  }
+
+  void _goToPage(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _handlePrimaryAction() {
+    if (_isLastSlide) {
+      const SignInScreenRoute().push(context);
+      return;
+    }
+    _goToPage(_activeIndex + 1);
   }
 
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        systemNavigationBarColor: Colors.white,
+        systemNavigationBarColor: KuduColors.surface,
+        systemNavigationBarIconBrightness: Brightness.dark,
         statusBarColor: Colors.transparent,
-        statusBarBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
         statusBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        body: Container(
-          padding: const EdgeInsets.fromLTRB(18, 40, 18, 15),
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(-0.95, -0.95),
-              radius: 1.0,
-              colors: [
-                Color(0xFFD8E9F1),
-                Color(0xFFF3EAE0),
-                Color(0xFFF1F6F2),
-                Color(0xFFF6F6F6),
-              ],
-              stops: [0.2289, 0.5027, 0.7268, 1.0],
-            ),
-          ),
+        backgroundColor: KuduColors.surface,
+        body: SafeArea(
           child: Column(
             children: [
-              // logo and skip button
-              Row(
-                children: [
-                  Expanded(
-                      child: Center(child: Image.asset(AppUiImage.kuduLogo))),
-                  GestureDetector(
-                    onTap: () => const HomeScreenRoute().go(context),
-                    child: const Text("Skip",
-                        style:
-                            TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 55),
-              // scrollable-paged-images
-              Expanded(
-                child: Stack(
+              // Clean minimal header: Brand logo + outlined Skip/Explore pill
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  KuduSpacing.xl,
+                  KuduSpacing.base,
+                  KuduSpacing.xl,
+                  KuduSpacing.sm,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Center(
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                                maxWidth: 325, maxHeight: 325),
-                            child: const _Rings())),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(maxWidth: 274, maxHeight: 274),
-                        child: PageView.builder(
-                          controller: _imageScrollController,
-                          itemCount: _images.length,
-                          onPageChanged: (page) {
-                            _setNewIndex(page);
-                            _scrollTitleController(page);
-                            _scrollSubtitleController(page);
-                          },
-                          itemBuilder: (_, index) =>
-                              Image.asset(_images[index], fit: BoxFit.contain),
+                    Hero(
+                      tag: "kudu_logo",
+                      child: Image.asset(
+                        AppUiImage.kuduLogo,
+                        height: 28,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    KuduPressable(
+                      onTap: () => const HomeScreenRoute().go(context),
+                      pressedScale: 0.94,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: KuduColors.surface,
+                          borderRadius: KuduRadii.circular(KuduRadii.pill),
+                          border: Border.all(
+                            color: KuduColors.border,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              "Skip",
+                              style: KuduTypography.labelMedium.copyWith(
+                                color: KuduColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 11,
+                              color: KuduColors.muted,
+                            ),
+                          ],
                         ),
                       ),
-                    )
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 25),
-              _ProgressIndicator(activeIndex: _activeIndex),
-              const SizedBox(height: 37),
 
-              // title
-              SizedBox(
-                height: 100,
-                width: double.infinity,
+              // Unified PageView: 3D illustration + centered clean title & subtitle
+              Expanded(
                 child: PageView.builder(
-                  itemCount: _titleTexts.length,
-                  controller: _titleScrollController,
-                  onPageChanged: (page) {
-                    _setNewIndex(page);
-                    _scrollImageController(page);
-                    _scrollSubtitleController(page);
+                  controller: _pageController,
+                  itemCount: _slides.length,
+                  onPageChanged: (index) {
+                    setState(() => _activeIndex = index);
                   },
-                  itemBuilder: (_, index) => Text(
-                    _titleTexts[index],
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        height: 1.2, fontWeight: FontWeight.w600, fontSize: 29),
-                  ),
+                  itemBuilder: (context, index) {
+                    final slide = _slides[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: KuduSpacing.xxl,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 300,
+                                  maxHeight: 300,
+                                ),
+                                child: Image.asset(
+                                  slide.image,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: KuduSpacing.lg),
+                          Text(
+                            slide.title,
+                            textAlign: TextAlign.center,
+                            style: KuduTypography.displayMedium.copyWith(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w700,
+                              color: KuduColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: KuduSpacing.md),
+                          Text(
+                            slide.subtitle,
+                            textAlign: TextAlign.center,
+                            style: KuduTypography.bodyMedium.copyWith(
+                              color: KuduColors.muted,
+                              height: 1.55,
+                            ),
+                          ),
+                          const SizedBox(height: KuduSpacing.lg),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
 
-              // subtitle
-              SizedBox(
-                height: 48,
-                width: double.infinity,
-                child: PageView.builder(
-                  itemCount: _subtitleTexts.length,
-                  controller: _subtitleScrollController,
-                  onPageChanged: (page) {
-                    _setNewIndex(page);
-                    _scrollImageController(page);
-                    _scrollTitleController(page);
-                  },
-                  itemBuilder: (_, index) => Text(
-                    _subtitleTexts[index],
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        height: 1.01,
-                        fontWeight: FontWeight.w400,
-                        fontSize: 15,
-                        color: Color(0xFF575757)),
-                  ),
+              // Bottom section: Minimal pill indicator + single bold CTA + Sign up link
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  KuduSpacing.xl,
+                  KuduSpacing.xs,
+                  KuduSpacing.xl,
+                  KuduSpacing.xl,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Minimalist indicator dots
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_slides.length, (index) {
+                        final active = index == _activeIndex;
+                        return GestureDetector(
+                          onTap: () => _goToPage(index),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3.5,
+                              vertical: 8,
+                            ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              height: 5.5,
+                              width: active ? 24 : 5.5,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? KuduColors.navy
+                                    : KuduColors.border,
+                                borderRadius:
+                                    KuduRadii.circular(KuduRadii.pill),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: KuduSpacing.xl),
+
+                    // Single clean full-pill press-scale CTA
+                    KuduButton(
+                      label: _isLastSlide ? "Access Your Account" : "Continue",
+                      variant: KuduButtonVariant.primary,
+                      size: KuduButtonSize.lg,
+                      onPressed: _handlePrimaryAction,
+                    ),
+                    const SizedBox(height: KuduSpacing.lg),
+
+                    // Clean bottom text link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Don't have an account? ",
+                          style: KuduTypography.bodySmall.copyWith(
+                            color: KuduColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                        KuduPressable(
+                          onTap: () =>
+                              const SignUpOptionsScreenRoute(UserType.customer)
+                                  .push(context),
+                          pressedScale: 0.95,
+                          child: Text(
+                            "Sign up",
+                            style: KuduTypography.labelMedium.copyWith(
+                              color: KuduColors.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 27),
-
-              // explore as a guest button
-              OutlinedButton(
-                onPressed: () {
-                  const HomeScreenRoute().go(context);
-                },
-                style: ButtonStyle(
-                    foregroundColor:
-                        const WidgetStatePropertyAll(AppUiColor.primary),
-                    minimumSize: WidgetStateProperty.resolveWith<Size>(
-                        (_) => const Size(double.infinity, 47))),
-                child: const Text("Explore as Guest"),
-              ),
-              const SizedBox(height: 8),
-
-              // next button
-              ElevatedButton(
-                  onPressed: _next,
-                  style: ButtonStyle(
-                    minimumSize: WidgetStateProperty.resolveWith<Size>(
-                        (_) => const Size(double.infinity, 47)),
-                    visualDensity: VisualDensity.adaptivePlatformDensity,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(_activeIndex == 2 ? "Sign In" : "Next"),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.arrow_forward,
-                        size: 18,
-                        color: Colors.white,
-                      )
-                    ],
-                  ))
             ],
           ),
         ),
       ),
     );
-  }
-
-  _next() {
-    if (_activeIndex == 2) {
-      const SignInScreenRoute().push(context);
-      return;
-    }
-
-    setState(() => _activeIndex++);
-    _imageScrollController.animateToPage(_activeIndex,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
-
-    _titleScrollController.animateToPage(_activeIndex,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
-
-    _subtitleScrollController.animateToPage(_activeIndex,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
-  }
-
-  _setNewIndex(int value) {
-    setState(() => _activeIndex = value);
-  }
-
-  _scrollTitleController(int page) {
-    _titleScrollController.animateToPage(page,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
-  }
-
-  _scrollSubtitleController(int page) {
-    _subtitleScrollController.animateToPage(page,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
-  }
-
-  _scrollImageController(int page) {
-    _imageScrollController.animateToPage(page,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeIn);
   }
 }

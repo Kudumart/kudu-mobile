@@ -1,22 +1,10 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:kudu/data/storage/shared_preferences.dart';
-import 'package:kudu/core/colors.dart';
-import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/providers/auth_viewmodel.dart';
 import 'package:kudu/screens/authentication/shared_widgets/alternate_auth_option.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
+import 'package:kudu/screens/authentication/shared_widgets/kudu_auth_scaffold.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:provider/provider.dart';
-
-import '../../../../data/api/endpoints.dart';
-import '../../../../core/constants.dart';
-import '../../../../core/images.dart';
-import '../../../../core/shared_widgets/overlay/overlay.dart';
-import '../../../../core/utils/request_operation_wrapper.dart';
-
-part 'widgets/pin_fields.dart';
-part 'widgets/resend_code_prompt.dart';
 
 class VerifyOTPScreen extends StatefulWidget {
   final bool useForgotPasswordFlow;
@@ -27,94 +15,111 @@ class VerifyOTPScreen extends StatefulWidget {
 }
 
 class _VerifyOTPScreenState extends State<VerifyOTPScreen> {
-  String? _code;
-  static final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  String _code = '';
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          leading: const AppBackButton(),
-          centerTitle: true,
-          title: Image.asset(AppUiImage.kuduLogo,
-              width: 82, height: 27, fit: BoxFit.cover),
-        ),
-        body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 40,
-              UiConstant.horizontalPadding, 20),
-          child: Column(
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text("OTP Verification",
-                    style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(height: 10),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  "Enter the verification code sent to the email provided",
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                ),
-              ),
-              const SizedBox(height: 27),
-              Form(
-                  key: _formKey,
-                  child: _OTPInput(
-                    onChanged: (input) {
-                      _code = input;
-                    },
-                    onCompleted: (input) {
-                      _code = input;
-                      _submit();
-                    },
-                  )),
-              const SizedBox(height: 30),
-              const _ResendPrompt(),
-              const SizedBox(height: 22),
-              ElevatedButton(onPressed: _submit, child: const Text("Verify")),
-              const SizedBox(height: 30),
-              const AlternateAuthOption.loginOnForgotPassword()
-            ],
-          ),
-        ),
-      ),
+  void _handleSubmit() {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_code.length < 6) return;
+    Provider.of<AuthViewmodel>(context, listen: false).otpVerification(
+      context: context,
+      otpCode: _code,
+      useForgotPasswordFlow: widget.useForgotPasswordFlow,
     );
   }
 
-  _submit() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-    Provider.of<AuthViewmodel>(context, listen: false).otpVerification(
-      context: context,
-      otpCode: _code!,
-      useForgotPasswordFlow: widget.useForgotPasswordFlow,
-    );
+  void _handleResend() {
+    Provider.of<AuthViewmodel>(context, listen: false)
+        .resendVerificationEmail(context: context);
+  }
 
-    // RequestOperationWrapper.executeForegroundRequest(context,
-    //     request: () => ApiClient.sendPostRequest(
-    //         widget.useForgotPasswordFlow
-    //             ? ApiEndpoint.verifyForgotPasswordOTP
-    //             : ApiEndpoint.verifyEmail,
-    //         {"email": AppStorage.userEmail, "otpCode": _code},
-    //         authenticate: false),
-    //     onError: (apiError) => AppUiOverlay().showErrorDialog(
-    //         context, "otp-verification",
-    //         info: apiError.message, title: apiError.title),
-    //     onSuccess: (response) {
-    //       AppUiOverlay().showSuccessDialog(context, "otp-verification",
-    //           info: response.message,
-    //           okayButtonText: widget.useForgotPasswordFlow
-    //               ? "Reset your password"
-    //               : "Proceed to Login",
-    //           onPressedOkayButton: () => widget.useForgotPasswordFlow
-    //               ? ResetPasswordScreenRoute(otp: _code!).go(context)
-    //               : const SignInScreenRoute().go(context));
-    //     });
+  @override
+  Widget build(BuildContext context) {
+    return KuduAuthScaffold(
+      title: "Verify\nyour code",
+      subtitle: "Enter the 6-digit code sent to your email.",
+      footer: const AlternateAuthOption.loginOnForgotPassword(),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: KuduSpacing.sm),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 8.0;
+                final width =
+                    ((constraints.maxWidth - (gap * 5)) / 6).clamp(38.0, 52.0);
+                return PinCodeTextField(
+                  appContext: context,
+                  length: 6,
+                  enablePinAutofill: true,
+                  keyboardType: TextInputType.number,
+                  cursorColor: KuduColors.primary,
+                  textStyle: KuduTypography.headlineMedium.copyWith(
+                    color: KuduColors.ink,
+                  ),
+                  separatorBuilder: (_, __) => const SizedBox(width: gap),
+                  validator: (v) => (v == null || v.length < 6)
+                      ? "Enter all 6 digits"
+                      : null,
+                  onChanged: (value) => _code = value,
+                  onCompleted: (value) {
+                    _code = value;
+                    _handleSubmit();
+                  },
+                  pinTheme: PinTheme(
+                    fieldHeight: 54,
+                    fieldWidth: width,
+                    shape: PinCodeFieldShape.box,
+                    borderRadius: KuduRadii.circular(KuduRadii.lg),
+                    borderWidth: 1.4,
+                    activeFillColor: KuduColors.surfaceMuted,
+                    selectedFillColor: KuduColors.primarySoft,
+                    inactiveFillColor: KuduColors.surfaceMuted,
+                    selectedColor: KuduColors.primary,
+                    activeColor: KuduColors.navy,
+                    inactiveColor: Colors.transparent,
+                  ),
+                  enableActiveFill: true,
+                );
+              },
+            ),
+            const SizedBox(height: KuduSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "Didn't receive the code? ",
+                  style: KuduTypography.bodySmall.copyWith(
+                    color: KuduColors.muted,
+                  ),
+                ),
+                KuduPressable(
+                  onTap: _handleResend,
+                  pressedScale: 0.95,
+                  child: Text(
+                    "Resend",
+                    style: KuduTypography.labelMedium.copyWith(
+                      color: KuduColors.ink,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: KuduSpacing.xl),
+            KuduButton(
+              label: "Verify Code",
+              variant: KuduButtonVariant.primary,
+              size: KuduButtonSize.lg,
+              onPressed: _handleSubmit,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

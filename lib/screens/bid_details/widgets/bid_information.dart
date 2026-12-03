@@ -64,8 +64,8 @@ class _BidInformationState extends State<_BidInformation> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 27, 16, 22),
       decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFDDDDDD)),
-          borderRadius: BorderRadius.circular(7)),
+          border: Border.all(color: KuduColors.border),
+          borderRadius: KuduRadii.circular(KuduRadii.lg)),
       child: Column(
         children: [
           const Align(
@@ -79,7 +79,7 @@ class _BidInformationState extends State<_BidInformation> {
               infoValue: minBid()),
           _InfoNameAndValue(
               infoName: "Time Left",
-              infoValueTextColor: const Color(0xFFFF0F00),
+              infoValueTextColor: KuduColors.danger,
               infoValue: timeRemaining()),
           _InfoNameAndValue(
               infoName: "Current Bid",
@@ -138,9 +138,9 @@ class _BidInformationState extends State<_BidInformation> {
                 backgroundColor: WidgetStateProperty.resolveWith<Color>(
                     (states) {
                       if (states.contains(WidgetState.disabled)) {
-                        return Colors.grey.shade400;
+                        return KuduColors.textLight;
                       }
-                      return const Color(0xFF5931FF);
+                      return KuduColors.navy;
                     }),
                 shape: WidgetStateProperty.resolveWith<OutlinedBorder>((_) =>
                     RoundedRectangleBorder(

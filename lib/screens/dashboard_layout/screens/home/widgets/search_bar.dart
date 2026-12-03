@@ -84,10 +84,12 @@ class _SearchBarState extends State<_SearchBar> {
           CompositedTransformFollower(
             link: _layerLink,
             showWhenUnlinked: false,
-            offset: const Offset(0, 52),
+            offset: const Offset(0, 58),
             child: Material(
-              elevation: 8,
-              borderRadius: BorderRadius.circular(12),
+              elevation: 12,
+              shadowColor: KuduColors.navy.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
               color: Colors.white,
               child: SizedBox(
                 width: targetWidth,
@@ -145,39 +147,69 @@ class _SearchBarState extends State<_SearchBar> {
           onChanged: _onQueryChanged,
           onFieldSubmitted: (s) => _goToSearchResults(s),
           decoration: InputDecoration(
-            constraints: const BoxConstraints(minHeight: 46, maxHeight: 47),
+            constraints: const BoxConstraints(minHeight: 52, maxHeight: 52),
             filled: true,
-            fillColor: AppUiColor.ghostWhite,
-            hintText: 'Enter search keyword',
-            hintStyle: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w400, fontSize: 14),
+            fillColor: KuduColors.surface,
+            hintText: 'Search products, stores, auctions',
+            hintStyle: const TextStyle(
+              color: KuduColors.muted,
+              fontWeight: FontWeight.w400,
+              fontSize: 14,
+            ),
             prefixIcon: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.only(left: 16, right: 10),
               child: SvgPicture.asset(
                 AppUiIcon.search,
-                height: 21,
-                width: 21,
+                height: 19,
+                width: 19,
                 fit: BoxFit.contain,
-                colorFilter: const ColorFilter.mode(AppUiColor.iconBlack, BlendMode.srcIn),
+                colorFilter: const ColorFilter.mode(KuduColors.muted, BlendMode.srcIn),
               ),
             ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 20),
             suffixIcon: _loading
                 ? const Padding(
                     padding: EdgeInsets.all(14),
                     child: SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: KuduColors.primary,
+                      ),
                     ),
                   )
-                : null,
-            contentPadding: const EdgeInsets.fromLTRB(0, 16.0, 16, 16),
+                : Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: KuduPressable(
+                      onTap: () {
+                        Provider.of<HomeViewModel>(context, listen: false)
+                            .fetchCategories(context: context);
+                        const CategoriesScreenRoute().push(context);
+                      },
+                      child: Container(
+                        width: 40,
+                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: const BoxDecoration(
+                          color: KuduColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.0),
-              borderSide: const BorderSide(color: AppUiColor.primary),
+              borderRadius: BorderRadius.circular(999),
+              borderSide: const BorderSide(color: KuduColors.primaryLight, width: 2),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.0),
-              borderSide: const BorderSide(color: AppUiColor.borderline),
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide.none,
             ),
           ),
         ),
@@ -205,7 +237,7 @@ class _SuggestionsList extends StatelessWidget {
       padding: EdgeInsets.zero,
       shrinkWrap: true,
       itemCount: suggestions.length + 1,
-      separatorBuilder: (context, index) => const Divider(height: 1),
+      separatorBuilder: (context, index) => const Divider(height: 1, color: KuduColors.borderSubtle),
       itemBuilder: (context, index) {
         if (index == suggestions.length) {
           return ListTile(
@@ -240,7 +272,8 @@ class _SuggestionsList extends StatelessWidget {
           title: _HighlightedText(text: product.name ?? '', match: query),
           subtitle: Text(
             PriceFormatter.formatPrice(price: price, currency: currencySymbol),
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: KuduTypography.bodySmall.copyWith(
+                color: KuduColors.primaryDark, fontWeight: FontWeight.w600),
           ),
           trailing: (categoryName == null || categoryName.isEmpty)
               ? null
@@ -271,7 +304,7 @@ class _HighlightedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const baseStyle = TextStyle(fontSize: 14, color: Colors.black, fontWeight: FontWeight.w500);
+    const baseStyle = TextStyle(fontSize: 14, color: KuduColors.ink, fontWeight: FontWeight.w500);
 
     if (match.trim().isEmpty) {
       return Text(text, style: baseStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
@@ -297,8 +330,8 @@ class _HighlightedText extends StatelessWidget {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppUiColor.primary,
-              backgroundColor: Color(0x33FF6F22),
+              color: KuduColors.primaryDark,
+              backgroundColor: KuduColors.primarySoft,
             ),
           ),
           TextSpan(text: text.substring(index + match.length)),

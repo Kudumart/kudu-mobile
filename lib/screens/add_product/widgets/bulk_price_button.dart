@@ -21,7 +21,7 @@ class _BulkPriceButton extends StatelessWidget {
             Icon(
               CupertinoIcons.chevron_forward,
               size: 16,
-              color: Color(0xFF808080),
+              color: KuduColors.muted,
             )
           ],
         ),

@@ -1,28 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
-import 'package:kudu/core/extensions.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/models/enums_and_extensions.dart';
-import 'package:kudu/models/home/products_list_model.dart';
 import 'package:kudu/models/search_filter.dart';
-import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/images.dart';
 import 'package:kudu/app/routes/routes.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
-import 'package:kudu/core/shared_widgets/divider.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:kudu/models/home/categories_model.dart';
 
-import '../../core/shared_widgets/app_image.dart';
-import '../../models/product.dart';
-import '../../core/constants.dart';
 import '../../providers/home_provider.dart';
-import '../../services/country_service.dart';
 
-part 'widgets/drawer.dart';
-part 'widgets/condition_products.dart';
-part 'widgets/product_card.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -31,91 +17,328 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
+/// Two-pane category browser: category rail on the left, the selected
+/// category's sub-categories on the right. Opened from the dock's centre
+/// button and from "All" on Home.
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  late bool _isDrawerOpen;
+  String? _activeId;
+  late final Future<dynamic> _future;
 
   @override
   void initState() {
     super.initState();
-    _isDrawerOpen = true;
+    _future = Provider.of<HomeViewModel>(context, listen: false)
+        .fetchCategories(context: context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          title: const Text(
-            "Trending",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Categories",
+        subtitle: "Browse everything on KuduMart",
+        actions: [
+          KuduAppBarAction(
+            icon: Icons.search_rounded,
+            tooltip: "Search",
+            onPressed: () =>
+                ProductSearchScreenRoute(SearchFilter(isSearch: true))
+                    .push(context),
           ),
-          centerTitle: false,
-          leading: const AppBackButton(),
-          titleSpacing: 0,
-          actions: [
-            GestureDetector(
-              onTap: _toggleDrawer,
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                margin: const EdgeInsets.only(right: 20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: AppUiColor.borderline,
-                ),
-                child: Icon(_isDrawerOpen ? Icons.close : Icons.menu, color: AppUiColor.iconBlack, size: 20),
-              ),
-            )
-          ],
-        ),
-        body: SafeArea(
-            child: Scaffold(
-          backgroundColor: AppUiColor.grey50,
-          body: Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Stack(
+        ],
+      ),
+      body: Column(
+        children: [
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
-                const Positioned.fill(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _ConditionProducts(
-                            condition: ProductCondition.brandNew,
-                          ),
-                          SizedBox(height: 11),
-                          _ConditionProducts(
-                            condition: ProductCondition.refurbished,
-                          ),
-                          SizedBox(height: 11),
-                          _ConditionProducts(
-                            condition: ProductCondition.fairlyused,
-                          ),
-                        ],
-                      ),
-                    ),
+                for (final c in const [
+                  ProductCondition.brandNew,
+                  ProductCondition.refurbished,
+                  ProductCondition.fairlyused,
+                ]) ...[
+                  KuduChip(
+                    label: c.printableName(),
+                    icon: c == ProductCondition.brandNew
+                        ? Icons.auto_awesome_rounded
+                        : c == ProductCondition.refurbished
+                            ? Icons.build_circle_outlined
+                            : Icons.recycling_rounded,
+                    onTap: () => ProductSearchScreenRoute(SearchFilter(
+                      category: c.printableName(),
+                      subCategory: c.printableName(),
+                      condition: c.apiName,
+                      isCondition: true,
+                    )).push(context),
                   ),
-                ),
-                if (_isDrawerOpen)
-                  Positioned.fill(
-                      child: GestureDetector(
-                          onTap: _toggleDrawer,
-                          child: const Material(color: Colors.black12))),
-                if (_isDrawerOpen)
-                  Positioned(
-                      top: 0,
-                      bottom: 0,
-                      left: 0,
-                      child: _Drawer(
-                        closeDrawer: _toggleDrawer,
-                      ))
+                  const SizedBox(width: 8),
+                ],
               ],
             ),
           ),
-        )));
+          const SizedBox(height: 12),
+          Expanded(
+            child: FutureBuilder(
+              initialData: Provider.of<HomeViewModel>(context, listen: false)
+                  .categoriesModel,
+              future: _future,
+              builder: (context, snapshot) {
+                final categories = (snapshot.data?.data as List?)
+                        ?.cast<CategoryData>() ??
+                    <CategoryData>[];
+                if (categories.isEmpty) {
+                  return snapshot.connectionState == ConnectionState.waiting
+                      ? const KuduLoader(message: "Loading categories…")
+                      : const KuduIllustratedState(
+                          illustration: AppUiImage.illoBag,
+                          title: "No categories yet",
+                          message: "Pull down on Home to refresh and try again.",
+                        );
+                }
+                final active = categories.firstWhere(
+                  (c) => c.id == _activeId,
+                  orElse: () => categories.first,
+                );
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Category rail ──
+                    Container(
+                      width: 108,
+                      margin: const EdgeInsets.only(left: 20, bottom: 20),
+                      decoration: BoxDecoration(
+                        color: KuduColors.surface,
+                        borderRadius: KuduRadii.circular(KuduRadii.xl),
+                        border: Border.all(color: KuduColors.borderSubtle),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: categories.length,
+                        itemBuilder: (context, i) {
+                          final c = categories[i];
+                          final selected = c.id == active.id;
+                          return _RailItem(
+                            label: c.name ?? "",
+                            image: c.image ?? "",
+                            selected: selected,
+                            onTap: () => setState(() => _activeId = c.id),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // ── Sub-categories ──
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        child: _SubCategoryPane(
+                          key: ValueKey(active.id),
+                          category: active,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
+}
 
-  _toggleDrawer() {
-    setState(() => _isDrawerOpen = !_isDrawerOpen);
+class _RailItem extends StatelessWidget {
+  final String label;
+  final String image;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RailItem({
+    required this.label,
+    required this.image,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return KuduPressable(
+      onTap: onTap,
+      enableHaptics: false,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: selected ? KuduColors.primarySoft : Colors.transparent,
+          borderRadius: KuduRadii.circular(KuduRadii.md),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: selected ? KuduColors.surface : KuduColors.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                KuduCategoryIcon.forName(label),
+                size: 20,
+                color: selected ? KuduColors.primary : KuduColors.navy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: KuduTypography.labelMedium.copyWith(
+                fontSize: 11,
+                color: selected ? KuduColors.primaryDark : KuduColors.textSecondary,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubCategoryPane extends StatelessWidget {
+  final CategoryData category;
+  const _SubCategoryPane({super.key, required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final subs = category.subCategories ?? [];
+    return ListView(
+      padding: const EdgeInsets.only(right: 20, bottom: 24),
+      children: [
+        KuduPressable(
+          onTap: () => ProductSearchScreenRoute(SearchFilter(
+            category: category.name,
+            categoryId: category.id,
+            isMainCategory: true,
+          )).push(context),
+          pressedScale: 0.98,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: KuduColors.navy,
+              borderRadius: KuduRadii.circular(KuduRadii.lg),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category.name ?? "",
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: KuduTypography.titleLarge
+                            .copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Shop all",
+                        style: KuduTypography.labelMedium
+                            .copyWith(color: KuduColors.primaryLight),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_rounded,
+                    color: KuduColors.primaryLight, size: 20),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (subs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+              "No sub-categories yet — tap above to see everything.",
+              style: KuduTypography.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: subs.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.95,
+            ),
+            itemBuilder: (context, i) {
+              final sub = subs[i];
+              return KuduPressable(
+                onTap: () => ProductSearchScreenRoute(SearchFilter(
+                  category: sub.name,
+                  subCategory: sub.name,
+                  isSubCategory: true,
+                )).push(context),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: KuduColors.surface,
+                    borderRadius: KuduRadii.circular(KuduRadii.lg),
+                    border: Border.all(color: KuduColors.borderSubtle),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const [
+                              KuduColors.pastelPeach,
+                              KuduColors.pastelBlue,
+                              KuduColors.pastelSage,
+                              KuduColors.pastelRose,
+                              KuduColors.pastelLavender,
+                            ][i % 5],
+                            borderRadius: KuduRadii.circular(KuduRadii.md),
+                          ),
+                          child: Icon(
+                            KuduCategoryIcon.forName(
+                                "${sub.name ?? ''} ${category.name ?? ''}"),
+                            size: 30,
+                            color: KuduColors.navy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        sub.name ?? "",
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: KuduTypography.labelMedium.copyWith(fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
   }
 }

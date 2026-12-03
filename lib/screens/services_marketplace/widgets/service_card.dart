@@ -15,7 +15,7 @@ class _ServiceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: KuduColors.ink.withOpacity(0.08),
               blurRadius: 5,
               offset: const Offset(0, 2),
             ),
@@ -42,7 +42,7 @@ class _ServiceCard extends StatelessWidget {
                 children: [
                   Text(
                     service.title ?? "",
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: KuduColors.ink),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -69,7 +69,7 @@ class _ServiceCard extends StatelessWidget {
                             "₦${service.price}",
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: KuduColors.muted,
                               decoration: TextDecoration.lineThrough,
                             ),
                             maxLines: 1,
@@ -96,7 +96,7 @@ class _ServiceCard extends StatelessWidget {
                         ),
                       ),
                       if (service.provider?.isVerified == true) ...[
-                        const Icon(Icons.verified, size: 14, color: Colors.green),
+                        const Icon(Icons.verified, size: 14, color: KuduColors.success),
                       ],
                     ],
                   ),

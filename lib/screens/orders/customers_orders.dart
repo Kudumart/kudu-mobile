@@ -1,28 +1,13 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import 'package:kudu/models/home/cart_list_model.dart';
+import 'widgets/order_card.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/enums_and_extensions.dart';
 import '../../models/home/customer_order_details.dart';
-import '../../models/home/order_list_data.dart';
-import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
 import '../../models/search_filter.dart';
-import '../../core/colors.dart';
-import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
-import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
-import '../product_details/screen.dart';
-import '../product_search/screen.dart';
 import 'order_details.dart';
 
 class CustomersOrdersScreen extends StatefulWidget {
@@ -86,80 +71,51 @@ class _CustomersOrdersScreenState extends State<CustomersOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
-          child: Builder(
-            builder: (context) {
-              if((products?.data ?? []).isEmpty && !loading){
-                return const Center(child: Text("No Orders Available"));
-              }
-              if(loading){
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              return ListView.builder(
-                itemCount: products?.data?.length ?? 0,
-                shrinkWrap: true,
-                itemBuilder: (_, index) {
-                  var order = products?.data?[index];
-                  return InkWell(
-                    onTap: () {
-                      Navigator.push(context, CupertinoPageRoute(
-                        builder: (context) => OrderDetailsScreen(
-                          orderId: order?.orderId ?? order?.order?.id ?? order?.id,
-                        ),
-                      ));
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 5,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Order ID : ${order?.id}", style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),maxLines: 1,overflow: TextOverflow.ellipsis,),
-                          const SizedBox(height: 5),
-                          Text("Total Amount : ${order?.order?.totalAmount}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          )),
-                          const SizedBox(height: 5),
-                          Text("Shipping Address : ${order?.order?.shippingAddress}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          ),maxLines: 1,overflow: TextOverflow.ellipsis,),
-                          const SizedBox(height: 5),
-                          Text("Created At : ${formatDate((DateTime.tryParse(order?.order?.createdAt ?? "")?.toLocal() ?? DateTime.now()), [dd, '/', mm, '/', yyyy])}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          )),
-                        ],
-                      ),
+    final orders = products?.data ?? [];
+    if (loading && orders.isEmpty) {
+      return const KuduLoader(message: "Loading customer orders…");
+    }
+    return RefreshIndicator(
+      color: KuduColors.primary,
+      onRefresh: () => getProducts(),
+      child: orders.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                KuduIllustratedState(
+                  illustration: AppUiImage.illoStore,
+                  title: "No customer orders yet",
+                  message:
+                      "Orders placed on your products will show up here so you can confirm and ship them.",
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+              itemCount: orders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, index) {
+                final order = orders[index];
+                return KuduOrderCard(
+                  orderId: order.orderId ?? order.order?.id ?? order.id,
+                  title: order.product?.name,
+                  amount: order.order?.totalAmount ?? order.price,
+                  currencySymbol: provider.currencySymbol,
+                  address: order.order?.shippingAddress,
+                  createdAt: order.order?.createdAt ?? order.createdAt,
+                  status: order.status,
+                  itemCount: order.quantity,
+                  onTap: () => KuduNav.push(
+                    context,
+                    OrderDetailsScreen(
+                      orderId: order.orderId ?? order.order?.id ?? order.id,
                     ),
-                  );
-                },
-              );
-            }
-          ),
-      ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

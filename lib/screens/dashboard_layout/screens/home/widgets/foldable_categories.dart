@@ -1,210 +1,154 @@
 part of '../screen.dart';
 
-class _FoldableProductCategories extends StatefulWidget {
+/// Two-row horizontal shelf of categories: tinted icon squares with a short
+/// label underneath. Swipe for more; "All" in the header opens the browser.
+class _FoldableProductCategories extends StatelessWidget {
   const _FoldableProductCategories();
 
-  @override
-  State<_FoldableProductCategories> createState() =>
-      _FoldableProductCategoriesState();
-}
+  static const _tints = [
+    KuduColors.pastelPeach,
+    KuduColors.pastelBlue,
+    KuduColors.pastelSage,
+    KuduColors.pastelRose,
+    KuduColors.pastelLavender,
+    KuduColors.primarySoft,
+  ];
 
-class _FoldableProductCategoriesState extends State<_FoldableProductCategories> {
-  late bool _isFolded;
-
-  @override
-  void initState() {
-    super.initState();
-    _isFolded = true;
-  }
+  static const double _itemWidth = 76;
+  static const double _rowHeight = 104;
 
   @override
   Widget build(BuildContext context) {
-    var provider = Provider.of<HomeViewModel>(context, listen: false);
-    const spaceBetweenContainers = 8.0;
-    final constraints = _calculateConstraints(MediaQuery.sizeOf(context).width, UiConstant.horizontalPadding, spaceBetweenContainers);
+    final provider = Provider.of<HomeViewModel>(context, listen: false);
+    return FutureBuilder(
+      initialData: provider.categoriesModel,
+      future: provider.fetchCategories(context: context),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data ?? [];
+        final loading = data.isEmpty &&
+            snapshot.connectionState == ConnectionState.waiting;
+        if (data.isEmpty && !loading) return const SizedBox.shrink();
 
-    return Column(
-      children: [
-        FutureBuilder(
-          future: provider.fetchCategories(context: context),
-          builder: (context,snapshot) {
-            if(snapshot.hasData){
-              var data = snapshot.data?.data ?? [];
+        final count = loading ? 8 : data.length;
+        final columns = (count / 2).ceil();
 
-              _isFolded = data.length > 6 ? _isFolded : false;
+        return SizedBox(
+          height: _rowHeight * 2 + 8,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            clipBehavior: Clip.none,
+            padding: EdgeInsets.zero,
+            itemCount: columns,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, col) {
               return Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: GridView.builder(
-                      itemCount: (_isFolded && data.length >= 6) ? 6 : data.length,
-                      shrinkWrap: true,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.0,
+                  for (final i in [col * 2, col * 2 + 1])
+                    if (i < count)
+                      SizedBox(
+                        height: _rowHeight,
+                        width: _itemWidth,
+                        child: loading
+                            ? const _CategorySkeleton()
+                            : _Category(
+                                name: data[i].name ?? "",
+                                categoryId: data[i].id ?? "",
+                                tint: _tints[i % _tints.length],
+                              ),
                       ),
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemBuilder: (context, index) => _Category(
-                        name: data[index].name ?? "",
-                        categoryId: data[index].id ?? "",
-                        constraints: constraints,
-                        background: const Color(0xFFA5B3FF),
-                        iconAssetUrl: data[index].image ?? AppUiImage.trending,
-                        textColor: Colors.white,
-                      ),
-                    )
-                  ),
-                  if(data.length > 6)...[
-                    const SizedBox(height: 10),
-                    GestureDetector(
-                        onTap: () => setState(() => _isFolded = !_isFolded),
-                        child: Text(
-                          _isFolded ? "Load More" : "Show Less",
-                          style: const TextStyle(
-                              fontSize: 13,
-                              decoration: TextDecoration.underline,
-                              decorationColor: AppUiColor.primary,
-                              fontWeight: FontWeight.w500,
-                              color: AppUiColor.primary),
-                        ))
-                  ],
                 ],
               );
-            }
-            return SizedBox(
-              width: double.infinity,
-              child: GridView.builder(
-                itemCount: 6,
-                shrinkWrap: true,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.0,
-                ),
-                physics: const NeverScrollableScrollPhysics(),
-                itemBuilder: (context, index) => _Category(
-                  name: "Trending",
-                  categoryId: "",
-                  constraints: constraints,
-                  background: const Color(0xFFA5B3FF),
-                  iconAssetUrl: AppUiImage.trending,
-                  isLoading: true,
-                  textColor: Colors.white,
-                ),
-              )
-            );
-          },
-        ),
-      ],
+            },
+          ),
+        );
+      },
     );
   }
+}
 
-  static BoxConstraints _calculateConstraints(double totalWidth, double horizontalPadding, double spaceBetweenContainers) {
-    const maxWidth = 100.0;
-    const maxHeight = 100.0;
+class _CategorySkeleton extends StatelessWidget {
+  const _CategorySkeleton();
 
-    // Step 1: Calculate available width
-    double availableWidth = totalWidth - (2 * horizontalPadding) - (2 * spaceBetweenContainers);
-
-    // Step 2: Calculate width of each container (minimum of 3 per row)
-    double containerWidth = availableWidth / 3;
-    if (containerWidth > maxWidth) {
-      containerWidth = maxWidth;
-    }
-
-    // Step 3: Calculate height using the aspect ratio (0.98)
-    double containerHeight = containerWidth * 0.98;
-    if (containerHeight > maxHeight) {
-      containerHeight = maxHeight;
-    }
-
-    // Step 4: Create and return BoxConstraints
-    return BoxConstraints(
-      minWidth: containerWidth,
-      maxWidth: containerWidth,
-      minHeight: containerHeight,
-      maxHeight: containerHeight,
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: KuduColors.border,
+      highlightColor: KuduColors.surface,
+      child: Column(
+        children: [
+          Container(
+            width: 62,
+            height: 62,
+            decoration: BoxDecoration(
+              color: KuduColors.border,
+              borderRadius: BorderRadius.circular(20),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: 52,
+            height: 10,
+            decoration: BoxDecoration(
+              color: KuduColors.border,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _Category extends StatelessWidget {
-  final BoxConstraints constraints;
   final String name;
-  final String iconAssetUrl;
-  final Color textColor;
-  final Color background;
-  final bool isLoading;
   final String categoryId;
+  final Color tint;
 
   const _Category({
     required this.name,
     required this.categoryId,
-    required this.constraints,
-    required this.background,
-    required this.iconAssetUrl,
-    required this.textColor,
-    this.isLoading = false,
+    required this.tint,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) {
-        if(isLoading){
-          return Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
-            child: Container(
-              width: context.width * 0.25,
-              height: context.width * 0.25,
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(3.0),
-              ),
-            ),
-          );
-        }
-        return GestureDetector(
-          onTap: () => ProductSearchScreenRoute(SearchFilter(category: name,categoryId: categoryId)).push(context),
-          child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            width: context.width * 0.4,
-            height: context.width * 0.3,
+    return KuduPressable(
+      onTap: () => ProductSearchScreenRoute(SearchFilter(
+        category: name,
+        categoryId: categoryId,
+        isMainCategory: categoryId.isNotEmpty,
+      )).push(context),
+      child: Column(
+        children: [
+          Container(
+            width: 62,
+            height: 62,
             decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(11),
+              color: tint,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white, width: 2),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppImage(
-                  height: 40, width: 40,
-                  imgUrl: iconAssetUrl,
-                  backgroundColor: Colors.transparent,
-                  fit: BoxFit.contain,
-                  useImagePlaceholder: true,
-                  radius: 0,
-                  imagePlaceholder: Image.asset(AppUiImage.trending, height: 60, width: 60, fit: BoxFit.contain),
-                  usePlaceHolder: true,
-                ),
-                5.height,
-                Text(name,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: textColor),textAlign: TextAlign.center)
-              ],
+            child: Icon(
+              KuduCategoryIcon.forName(name),
+              size: 26,
+              color: KuduColors.navy,
             ),
           ),
-        );
-      }
+          const SizedBox(height: 7),
+          Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: KuduTypography.labelMedium.copyWith(
+              fontSize: 11,
+              height: 1.2,
+              color: KuduColors.ink,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

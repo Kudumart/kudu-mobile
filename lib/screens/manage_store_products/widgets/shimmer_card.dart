@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
+      baseColor: KuduColors.border,
+      highlightColor: KuduColors.surfaceMuted,
       child: Container(
         height: 120,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 9),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E2E2)),
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
+          border: Border.all(color: KuduColors.border),
         ),
         child: Row(
           children: [

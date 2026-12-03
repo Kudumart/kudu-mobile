@@ -1,6 +1,9 @@
 abstract class AppUiImage {
   static const String _imageBase = "assets/images";
   static const String kuduLogo = "$_imageBase/kudu_logo.png";
+  static const String onboarding1 = "$_imageBase/onboarding_1.jpg";
+  static const String onboarding2 = "$_imageBase/onboarding_2.jpg";
+  static const String onboarding3 = "$_imageBase/onboarding_3.jpg";
   static const String animatedCart = "$_imageBase/animated_cart.gif";
   static const String animatedMarketPlace =
       "$_imageBase/animated_marketplace.gif";
@@ -89,6 +92,17 @@ abstract class AppUiImage {
   static const String subcatVehicleBus = "$_imageBase/subcat_vehicles_bus.png";
   static const String shoppingBag = "$_imageBase/shopping_bag.png";
   static const String auctionCar = "$_imageBase/auction_car.png";
+
+  // 3D clay illustrations (transparent cut-outs) — reuse across empty
+  // states, feature cards and success screens for one visual language.
+  static const String illoBag = "$_imageBase/illo_bag.png";
+  static const String illoInstallments = "$_imageBase/illo_installments.png";
+  static const String illoStore = "$_imageBase/illo_store.png";
+
+  // Wide 3D hero banners
+  static const String heroShop = "$_imageBase/home_hero_shop.jpg";
+  static const String heroPay = "$_imageBase/home_hero_pay.jpg";
+  static const String heroAuctions = "$_imageBase/home_hero_auctions.jpg";
 }
 
 abstract class AppUiIcon {

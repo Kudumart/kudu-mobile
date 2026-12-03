@@ -14,63 +14,60 @@ class _NewEmailScreenState extends State<NewEmailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Change Email Address",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Change email",
       ),
-      body: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(
-          UiConstant.horizontalPadding,
-          30,
-          UiConstant.horizontalPadding,
-          10,
+      bottomNavigationBar: KuduBottomBar(
+        child: KuduButton(
+          label: "Send verification code",
+          isLoading: _busy,
+          onPressed: _submit,
         ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: Column(
-              children: [
-                const SizedBox(height: 20),
-                _CustomTextFormField(
-                  hint: 'email',
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your email';
-                    }
-                    return null;
-                  },
-                  controller: _emailController,
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    if (formKey.currentState!.validate()) {
-                      Provider.of<ProfileViewModel>(context, listen: false)
-                          .updateEmail(
-                        context: context,
-                        newEmail: _emailController.text.trim(),
-                      );
-                      // Handle the saved phone number
-                    }
-                  },
-                  child: Text(
-                    "Save",
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white),
-                  ),
-                )
-              ],
+      ),
+      body: Form(
+        key: formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Text(
+              "We'll send a 6-digit code to your new address to confirm it's yours.",
+              style: KuduTypography.bodyMedium,
             ),
-          ),
+            const SizedBox(height: 18),
+            KuduTextField(
+              label: "New email address",
+              hint: "you@example.com",
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              validator: (v) {
+                final value = (v ?? '').trim();
+                if (value.isEmpty) return 'Enter your new email';
+                if (!value.contains('@') || !value.contains('.')) {
+                  return 'Enter a valid email';
+                }
+                return null;
+              },
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (_busy || !(formKey.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    try {
+      await Provider.of<ProfileViewModel>(context, listen: false).updateEmail(
+        context: context,
+        newEmail: _emailController.text.trim(),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 }

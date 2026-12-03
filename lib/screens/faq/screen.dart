@@ -1,10 +1,8 @@
-import 'package:flutter/cupertino.dart';
+import 'package:kudu/core/design_system/design_system.dart';
+import 'package:kudu/core/shared_widgets/kudu_document_view.dart';
+import 'package:kudu/core/images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:kudu/core/colors.dart';
-import 'package:kudu/core/constants.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class FAQScreen extends StatefulWidget {
   const FAQScreen({super.key});
@@ -14,108 +12,61 @@ class FAQScreen extends StatefulWidget {
 }
 
 class _FAQScreenState extends State<FAQScreen> {
-  final ItemScrollController _scrollController = ItemScrollController();
-  int? _clickedQuestionIndex;
+  int? _open = 0;
+  String _query = "";
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          forceMaterialTransparency: true,
-          leading: const AppBackButton(),
-          title: const Text("FAQ",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-          titleSpacing: 0,
-        ),
-        body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 25,
-              UiConstant.horizontalPadding, 10),
-          child: Column(children: [
-            const Text(
-                "Here is a detailed Frequently Asked Questions (FAQ) section for Standard of Process or mode of services on the Kudu Mart platform:",
-                style: TextStyle(fontSize: 14)),
-            const SizedBox(height: 10),
-            Flexible(
-                flex: 4,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppUiColor.borderline)),
-                  child: ListView.separated(
-                    separatorBuilder: (context, index) => const SizedBox(
-                      height: 10,
-                    ),
-                    padding: const EdgeInsets.all(0),
-                    itemCount: _questions.length,
-                    itemBuilder: (context, index) {
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() => _clickedQuestionIndex = index);
-
-                          _scrollController.scrollTo(
-                            index: index,
-                            duration: const Duration(seconds: 1),
-                            curve: Curves.easeInOut,
-                          );
-                        },
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 1),
-                              child: Icon(
-                                CupertinoIcons.check_mark_circled_solid,
-                                color: Colors.orange,
-                                size: 12,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                                child: Align(
-                              alignment: Alignment.topLeft,
-                              child: Text(
-                                _questions[index],
-                                style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: _clickedQuestionIndex == index
-                                        ? FontWeight.w700
-                                        : FontWeight.w500),
-                              ),
-                            ))
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                )),
-            const SizedBox(height: 20),
-            Flexible(
-              flex: 6,
-              child: ScrollablePositionedList.separated(
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 10),
-                padding: const EdgeInsets.all(0),
-                itemScrollController: _scrollController,
-                itemCount: _answers.length,
-                itemBuilder: (context, index) {
-                  return Card(
-                    elevation: _clickedQuestionIndex == index ? 6 : null,
-                    color: _clickedQuestionIndex == index
-                        ? AppUiColor.grey50
-                        : Colors.white,
-                    child: ListTile(
-                      title: Text(_questions[index],
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: MarkdownBody(data: _answers[index]),
-                    ),
-                  );
-                },
+    final q = _query.toLowerCase();
+    final indexes = [
+      for (var k = 0; k < _questions.length; k++)
+        if (q.isEmpty ||
+            _questions[k].toLowerCase().contains(q) ||
+            _answers[k].toLowerCase().contains(q))
+          k
+    ];
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: KuduColors.cream,
+        appBar: KuduAppBar(title: "Help centre"),
+        body: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+          children: [
+            const KuduFeatureBanner(
+              eyebrow: "We're here to help",
+              title: "Answers to common questions",
+              message: "Buying, selling, payments and your account.",
+              illustration: AppUiImage.illoBag,
+            ),
+            const SizedBox(height: 16),
+            KuduSearchField(
+              hint: "Search help articles",
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            const SizedBox(height: 16),
+            if (indexes.isEmpty)
+              KuduIllustratedState(
+                illustration: AppUiImage.illoBag,
+                illustrationHeight: 120,
+                compact: true,
+                title: "No matching answers",
+                message: "Try a different word, like “vendor” or “payment”.",
               ),
-            )
-          ]),
-        ));
+            for (final k in indexes) ...[
+              _FaqTile(
+                question: _questions[k],
+                answer: _answers[k],
+                expanded: _open == k || q.isNotEmpty,
+                onTap: () => setState(() => _open = _open == k ? null : k),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   static const List<String> _questions = [
@@ -145,4 +96,73 @@ class _FAQScreenState extends State<FAQScreen> {
     "Yes, vendors are restricted from selling illegal, prohibited, or counterfeit goods. All products must comply with Kudu Mart's policies and local laws.",
     "If you encounter an issue with a vendor or product, you can report it through the app’s reporting feature, available in the product or vendor profile section.",
   ];
+}
+
+class _FaqTile extends StatelessWidget {
+  final String question;
+  final String answer;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  const _FaqTile({
+    required this.question,
+    required this.answer,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return KuduPressable(
+      onTap: onTap,
+      pressedScale: 0.99,
+      enableHaptics: false,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: KuduColors.surface,
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
+          border: Border.all(
+            color: expanded ? KuduColors.primaryBorder : KuduColors.borderSubtle,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(question, style: KuduTypography.titleMedium),
+                ),
+                const SizedBox(width: 10),
+                AnimatedRotation(
+                  turns: expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: expanded ? KuduColors.primary : KuduColors.muted,
+                  ),
+                ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: expanded
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: MarkdownBody(
+                        data: answer,
+                        styleSheet: KuduDocumentView.styleSheet(),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

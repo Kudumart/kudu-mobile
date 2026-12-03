@@ -8,7 +8,7 @@ class _BlackContainer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 25, 18, 30),
       height: 99,
-      color: Colors.black,
+      color: KuduColors.ink,
       child: Row(
         children: [
           Flexible(

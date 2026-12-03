@@ -109,21 +109,21 @@ class _TrendingProductPagedViewState extends State<_TrendingProductPagedView> {
           ),
           const SizedBox(height: 10),
           if (totalPages > 1)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Text(
-                "${_activeIndex + 1} of $totalPages",
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
-                ),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(totalPages.clamp(0, 8), (i) {
+                final active = i == _activeIndex.clamp(0, 7);
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  height: 6,
+                  width: active ? 20 : 6,
+                  decoration: BoxDecoration(
+                    color: active ? KuduColors.navy : KuduColors.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                );
+              }),
             ),
         ],
       ),
@@ -142,28 +142,16 @@ class _NavArrowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.95),
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.12),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Icon(icon, size: 22, color: Colors.black87),
-        ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: KuduShadows.card,
+      ),
+      child: KuduIconButton(
+        icon: icon,
+        size: 36,
+        iconSize: 22,
+        onPressed: onTap,
       ),
     );
   }

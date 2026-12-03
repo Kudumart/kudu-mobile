@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +10,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/colors.dart';
 import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 
 part 'widgets/outlined_dropdown.dart';
 part 'widgets/outlined_textfield.dart';
@@ -108,7 +108,7 @@ class _DoKYCScreenState extends State<DoKYCScreen> {
       padding: const EdgeInsets.only(top: 5, left: 4),
       child: Text(
         review!.reason!,
-        style: const TextStyle(color: Colors.red, fontSize: 12),
+        style: const TextStyle(color: KuduColors.danger, fontSize: 12),
       ),
     );
   }
@@ -194,18 +194,13 @@ class _DoKYCScreenState extends State<DoKYCScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: AppUiColor.ghostWhite,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        scrolledUnderElevation: 0,
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text('KYC',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: 'Verify your identity',
+        subtitle: 'Required before you can sell',
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const KuduLoader(message: "Loading verification…")
           : Consumer<ProfileViewModel>(builder: (context, model, _) {
               final data = model.getKycModel.data;
               final status = _reviewStatus(data);

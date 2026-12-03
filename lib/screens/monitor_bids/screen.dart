@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:kudu/core/design_system/design_system.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,6 @@ import '../../models/enums_and_extensions.dart';
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/utils/price_formatter.dart';
 
 part 'widgets/black_container.dart';
@@ -36,14 +36,9 @@ class MonitorMyBidsScreen extends StatelessWidget {
             price: 8500,
             created: DateTime.now()));
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Monitor your Bids",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "My bids",
       ),
       body: SafeArea(
         minimum: const EdgeInsets.only(bottom: 10),
@@ -61,7 +56,7 @@ class MonitorMyBidsScreen extends StatelessWidget {
                     Text(
                       "My Bids",
                       style: TextStyle(
-                          color: Colors.black,
+                          color: KuduColors.ink,
                           fontWeight: FontWeight.w500,
                           fontSize: 15),
                     ),

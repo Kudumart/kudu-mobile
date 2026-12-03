@@ -15,14 +15,14 @@ class _InfoNameAndValue extends StatelessWidget {
       height: 38,
       alignment: Alignment.centerLeft,
       decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFF4F4F4)))),
+          border: Border(bottom: BorderSide(color: KuduColors.surfaceMuted))),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(infoName,
               style: const TextStyle(
                   fontSize: 13,
-                  color: Colors.black,
+                  color: KuduColors.ink,
                   fontWeight: FontWeight.w500)),
           Text(
             infoValue,

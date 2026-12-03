@@ -1,21 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/constants.dart';
 import 'package:kudu/core/images.dart';
 
-import 'package:kudu/core/sample_data.dart';
 import 'package:kudu/core/shared_widgets/app_image.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 import 'package:kudu/models/get_product_model.dart';
 import 'package:kudu/models/get_store_model.dart';
 import 'package:kudu/providers/store_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/enums_and_extensions.dart';
-import '../../models/product.dart';
-import '../../models/store.dart';
 import '../../app/routes/routes.dart';
 
 part 'widgets/product_card.dart';
@@ -56,7 +52,8 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
+        backgroundColor: KuduColors.cream,
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await AddProductScreenRoute(
             product,
@@ -65,21 +62,13 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
           ).push(context);
           getProducts();
         },
-        backgroundColor: AppUiColor.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
-        child: const Icon(
-          Icons.add,
-          color: Colors.white,
-        ),
+        icon: const Icon(Icons.add_rounded),
+        label: Text("New listing",
+            style: KuduTypography.labelLarge.copyWith(color: Colors.white)),
       ),
-      appBar: AppBar(
-        title: const Text(
-          "My Products",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        centerTitle: false,
-        leading: const AppBackButton(),
-        titleSpacing: 0,
+      appBar: KuduAppBar(
+        title: "Products",
+        subtitle: widget.store.name,
       ),
       // _isLoading
       //     ? ListView.separated(
@@ -92,17 +81,32 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
       //     :
       body: Consumer<StoreViewModel>(builder: (context, model, child) {
         return SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 24, UiConstant.horizontalPadding, 10),
+          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 8, UiConstant.horizontalPadding, 0),
           child: Builder(
                 builder: (context) {
                   var hasProducts = model.getproductsModel.any((element) => element.storeId == widget.store.id);
                   if(!hasProducts || model.getproductsModel.isEmpty){
-                    return const Center(
-                      child: Text("No products found"),
+                    return Center(
+                      child: SingleChildScrollView(
+                        child: KuduIllustratedState(
+                          illustration: AppUiImage.illoStore,
+                          title: "No listings yet",
+                          message: "Add your first product with photos, price and condition. Buyers can find it right away.",
+                          actionLabel: "Add a product",
+                          onAction: () async {
+                            await AddProductScreenRoute(
+                              product,
+                              storeId: widget.store.id!,
+                              isEditing: false,
+                            ).push(context);
+                            getProducts();
+                          },
+                        ),
+                      ),
                     );
                   }
                   return ListView.separated(
-                      padding: const EdgeInsets.all(0),
+                      padding: const EdgeInsets.only(bottom: 96),
                       itemBuilder: (context, index) {
                         final products = model.getproductsModel[index];
                         return _CartProductCard(products, widget.store);

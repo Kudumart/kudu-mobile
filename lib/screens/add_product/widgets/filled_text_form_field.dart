@@ -21,14 +21,14 @@ class _CustomFilledTextFormField extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 47, maxHeight: 67),
           hintText: hint,
           hintStyle: const TextStyle(
-              fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+              fontSize: 14, color: KuduColors.muted, fontWeight: FontWeight.w500),
           filled: true,
           fillColor: AppUiColor.buttonFillGrey200,
           border: border,
           enabledBorder: border,
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.0),
-            borderSide: const BorderSide(color: Colors.blue),
+            borderSide: const BorderSide(color: KuduColors.info),
           ),
         ));
   }

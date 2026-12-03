@@ -1,29 +1,15 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import 'package:kudu/models/home/cart_list_model.dart';
+import 'widgets/order_card.dart';
+import 'package:kudu/app/routes/routes.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/enums_and_extensions.dart';
 import '../../models/home/order_list_data.dart';
-import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
 import '../../models/search_filter.dart';
-import '../../core/colors.dart';
-import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
-import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
-import '../product_details/screen.dart';
-import '../product_search/screen.dart';
 import 'order_details.dart';
-import '../../core/shared_widgets/app_button.dart';
 
 class OrderScreen extends StatefulWidget {
   final SearchFilter? searchFilter;
@@ -86,111 +72,47 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
-          child: Builder(
-            builder: (context) {
-              if((products?.data ?? []).isEmpty && !loading){
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(CupertinoIcons.cube_box, size: 80, color: Colors.grey.shade400),
-                      const SizedBox(height: 20),
-                      const Text(
-                        "No Orders Found",
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                      const SizedBox(height: 10),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 40.0),
-                        child: Text(
-                          "You don't have any orders yet. Start shopping to see your orders here.",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ),
-                      const SizedBox(height: 30),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40.0),
-                        child: AppButton(
-                          text: "Start Shopping",
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
+    final orders = products?.data ?? [];
+    if (loading && orders.isEmpty) {
+      return const KuduLoader(message: "Loading your orders…");
+    }
+    return RefreshIndicator(
+      color: KuduColors.primary,
+      onRefresh: getProducts,
+      child: orders.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                KuduIllustratedState(
+                  illustration: AppUiImage.illoBag,
+                  title: "No orders yet",
+                  message:
+                      "When you check out, your orders and their delivery progress will appear here.",
+                  actionLabel: "Start shopping",
+                  onAction: () => const HomeScreenRoute().go(context),
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+              itemCount: orders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, index) {
+                final order = orders[index];
+                return KuduOrderCard(
+                  orderId: order.id,
+                  amount: order.totalAmount,
+                  currencySymbol: provider.currencySymbol,
+                  address: order.shippingAddress,
+                  createdAt: order.createdAt,
+                  itemCount: order.orderItemsCount,
+                  onTap: () => KuduNav.push(
+                      context, OrderDetailsScreen(orderId: order.id)),
                 );
-              }
-              if(loading){
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              return ListView.builder(
-                itemCount: products?.data?.length ?? 0,
-                shrinkWrap: true,
-                itemBuilder: (_, index) {
-                  var order = products?.data?[index];
-                  return InkWell(
-                    onTap: () {
-                      Navigator.push(context, CupertinoPageRoute(
-                        builder: (context) => OrderDetailsScreen(
-                          orderId: order?.id,
-                        ),
-                      ));
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 5,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Order ID : ${order?.id}", style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),maxLines: 1,overflow: TextOverflow.ellipsis,),
-                          const SizedBox(height: 5),
-                          Text("Total Amount : ${order?.totalAmount}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          )),
-                          const SizedBox(height: 5),
-                          Text("Shipping Address : ${order?.shippingAddress}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          ),maxLines: 1,overflow: TextOverflow.ellipsis,),
-                          const SizedBox(height: 5),
-                          Text("Created At : ${formatDate((DateTime.tryParse(order?.createdAt ?? "")?.toLocal() ?? DateTime.now()), [dd, '/', mm, '/', yyyy])}", style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.grey,
-                          )),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            }
-          ),
-      ),
+              },
+            ),
     );
   }
 }

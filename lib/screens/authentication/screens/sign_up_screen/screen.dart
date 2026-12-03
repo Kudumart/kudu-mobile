@@ -1,30 +1,18 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/phone_number.dart';
-// import 'package:kudu/data/api/client.dart';
-import 'package:kudu/data/api/endpoints.dart';
-import 'package:kudu/data/storage/shared_preferences.dart';
-import 'package:kudu/models/enums_and_extensions.dart';
-import 'package:kudu/core/shared_widgets/overlay/overlay.dart';
-import 'package:kudu/core/utils/input_validators.dart';
 import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/design_system/design_system.dart';
+import 'package:kudu/core/images.dart';
+import 'package:kudu/core/utils/input_validators.dart';
+import 'package:kudu/models/enums_and_extensions.dart';
 import 'package:kudu/providers/auth_viewmodel.dart';
 import 'package:kudu/screens/authentication/shared_widgets/alternate_auth_option.dart';
-import 'package:kudu/screens/authentication/shared_widgets/custom_filled_text_form_field.dart';
+import 'package:kudu/screens/authentication/shared_widgets/kudu_auth_scaffold.dart';
 import 'package:kudu/screens/authentication/shared_widgets/terms_and_conditions_statement.dart';
-import 'package:kudu/core/utils/request_operation_wrapper.dart';
 import 'package:provider/provider.dart';
-import 'package:kudu/core/shared_widgets/app_button.dart';
-
-import '../../../../core/colors.dart';
-import '../../../../core/constants.dart';
-import '../../../../core/shared_widgets/back_button.dart';
-import '../../shared_widgets/form_field_title.dart';
-import '../../shared_widgets/password_text_form_field.dart';
-
-part 'widgets/intl_phone_number_field.dart';
 
 class SignUpScreen extends StatefulWidget {
   final UserType userType;
@@ -36,239 +24,218 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  TextEditingController _emailController = TextEditingController();
-  TextEditingController _passwordController = TextEditingController();
-  TextEditingController _firstNameController = TextEditingController();
-  TextEditingController _lastNameController = TextEditingController();
-  String? phoneNumber;
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  String? _phoneNumber;
 
-  // final Map<String, dynamic> _values = {};
-
-  late UserType _userType;
-
-  @override
-  void initState() {
-    super.initState();
-    _userType = widget.userType;
-  }
+  late UserType _userType = widget.userType == UserType.vendor
+      ? UserType.vendor
+      : UserType.customer;
 
   @override
-  Widget build(BuildContext context) {
-    final String accountType =
-        _userType == UserType.customer ? "Kudu" : "Vendor";
-
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          leading: const AppBackButton(),
-          scrolledUnderElevation: 0,
-          // actions: [
-          //   GestureDetector(
-          //     onTap: _showAccountTypeInfo,
-          //     child: const Icon(CupertinoIcons.info_circle_fill,
-          //         color: AppUiColor.iconBlack, size: 20),
-          //   ),
-          //   const SizedBox(width: 7),
-          //   GestureDetector(
-          //     onTap: _toggleUserType,
-          //     child: const Padding(
-          //       padding: EdgeInsets.only(top: 3.0),
-          //       child: Text("Switch Account Type",
-          //           style: TextStyle(fontSize: 14, color: AppUiColor.textBlue)),
-          //     ),
-          //   ),
-          //   const SizedBox(width: 18),
-          // ],
-        ),
-        body: SafeArea(
-          minimum: EdgeInsets.fromLTRB(
-              UiConstant.horizontalPadding,
-              20,
-              UiConstant.horizontalPadding,
-              MediaQuery.of(context).viewInsets.bottom + 20),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RichText(
-                      text: TextSpan(
-                          text: "Create a ",
-                          style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black),
-                          children: [
-                        TextSpan(
-                          text: accountType,
-                          style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: AppUiColor.primary),
-                        ),
-                        const TextSpan(
-                            text: " Account",
-                            style: TextStyle(
-                              fontSize: 22,
-                              color: Colors.black,
-                              fontWeight: FontWeight.w600,
-                            ))
-                      ])),
-                  const SizedBox(height: 10),
-                  const Text(
-                    "One last step before continuing to app",
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 26),
-
-                  // email
-                  const FormFieldTitle("Email"),
-                  CustomTextFormField(
-                    textEditingController: _emailController,
-                    hint: "Enter email",
-                    validator: InputValidator.validateEmail,
-                  ),
-                  const SizedBox(height: 23),
-
-                  // password
-                  const FormFieldTitle("Password"),
-                  PasswordTextFormField(
-                    // validator: InputValidator.v,
-                    textEditingController: _passwordController,
-                  ),
-                  const SizedBox(height: 23),
-
-                  // first name
-                  const FormFieldTitle("First Name"),
-                  CustomTextFormField(
-                    validator: InputValidator.validateValidInput,
-                    hint: "Enter first name",
-                    textEditingController: _firstNameController,
-                  ),
-                  const SizedBox(height: 23),
-
-                  const FormFieldTitle("Last Name"),
-                  CustomTextFormField(
-                    validator: InputValidator.validateValidInput,
-                    hint: "Enter last name",
-                    textEditingController: _lastNameController,
-                  ),
-                  const SizedBox(height: 23),
-
-                  // phone
-                  const FormFieldTitle("Phone"),
-                  _IntlPhoneNumberField(onChanged: (number) {
-                    print(number!.completeNumber);
-                    return phoneNumber = _formatNumber(number);
-                  }),
-                  const SizedBox(height: 25),
-
-                  // terms and condition
-                  const TermsAndConditionsStatement(),
-                  const SizedBox(height: 24),
-
-                  AppButton(
-                    onPressed: () async {
-                      FocusScope.of(context).unfocus();
-                      if (_formKey.currentState!.validate()) {
-                        Provider.of<AuthViewmodel>(context, listen: false)
-                            .registerWithEmail(
-                          context: context,
-                          email: _emailController.text,
-                          password: _passwordController.text,
-                          firstName: _firstNameController.text,
-                          lastName: _lastNameController.text,
-                          phoneNumber: phoneNumber!,
-                          userType: _userType,
-                        );
-                      }
-                    },
-                    text: "Create my $accountType Account",
-                  ),
-                  const SizedBox(height: 32),
-                  // login
-                  const Center(child: AlternateAuthOption.login()),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: GestureDetector(
-                      onTap: () => const ReAskVerificationCodeScreenRoute()
-                          .push(context),
-                      child: const Text(
-                        "Verify your Email",
-                        style: TextStyle(
-                            color: AppUiColor.iconBlack,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            decorationColor: Colors.grey,
-                            decoration: TextDecoration.underline),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  _showAccountTypeInfo() {
-    AppUiOverlay().showInfoDialog(context, "account-type-info",
-        title: "Kudu Account Type",
-        info:
-            "On Kudu Mart, you can register a Vendor account, which allows you to reach millions of buyers across the country on the platform. "
-            "Alternatively, you can register a normal account, which would allow you to get access to a wide range of products and vendors");
-  }
-
-  _toggleUserType() {
-    setState(() {
-      if (_userType == UserType.customer) {
-        _userType = UserType.vendor;
-      } else {
-        _userType = UserType.customer;
-      }
-    });
-  }
-
-  _saveValues() async {
-    // _formKey.currentState!.save();
-    // if (!_formKey.currentState!.validate()) {
-    //   return;
-    // }
-
-    // RequestOperationWrapper.executeForegroundRequest(context,
-    //     request: () => ApiClient.sendPostRequest(
-    //         _userType == UserType.vendor
-    //             ? ApiEndpoint.signUpAsVendor
-    //             : ApiEndpoint.signUpAsCustomer,
-    //         _values,
-    //         authenticate: false),
-    //     onError: (apiError) => AppUiOverlay().showErrorDialog(
-    //         context, "sign-up",
-    //         info: apiError.message, title: apiError.title),
-    //     onSuccess: (response) {
-    //       AppStorage.saveUserEmail(_values["email"]);
-    //       AppUiOverlay().showSuccessDialog(context, "sign-up",
-    //           info: response.message,
-    //           onPressedOkayButton: () =>
-    //               const VerifyOTPScreenRoute(useForgotPasswordFlow: false)
-    //                   .push(context));
-    //     });
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    super.dispose();
   }
 
   String? _formatNumber(PhoneNumber? phoneNumber) {
-    if (phoneNumber == null) {
-      return null;
-    }
-
-    // remove leading zero
+    if (phoneNumber == null) return null;
     if (phoneNumber.number.startsWith('0')) {
       return "${phoneNumber.countryCode}${phoneNumber.number.substring(1)}";
     }
     return phoneNumber.completeNumber;
+  }
+
+  void _handleSubmit() {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_phoneNumber == null || _phoneNumber!.trim().isEmpty) {
+      KuduToast.show(
+        context,
+        "Please enter a valid phone number",
+        type: KuduToastType.error,
+      );
+      return;
+    }
+
+    Provider.of<AuthViewmodel>(context, listen: false).registerWithEmail(
+      context: context,
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      phoneNumber: _phoneNumber!,
+      userType: _userType,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return KuduAuthScaffold(
+      title: "Create an\naccount",
+      footer: Column(
+        children: [
+          const AlternateAuthOption.login(),
+          const SizedBox(height: KuduSpacing.md),
+          KuduPressable(
+            onTap: () => const ReAskVerificationCodeScreenRoute().push(context),
+            child: Text(
+              "Verify your Email",
+              style: KuduTypography.bodySmall.copyWith(
+                color: KuduColors.muted,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: KuduSpacing.xs),
+            // Google pill button at top (matches reference)
+            KuduButton(
+              label: "Sign in with Google",
+              variant: KuduButtonVariant.outline,
+              size: KuduButtonSize.lg,
+              leadingWidget: SvgPicture.asset(
+                AppUiIcon.google,
+                width: 20,
+                height: 20,
+              ),
+              onPressed: () {
+                Provider.of<AuthViewmodel>(context, listen: false)
+                    .signInWithGoogle(context);
+              },
+            ),
+            const SizedBox(height: KuduSpacing.lg),
+            const KuduOrDivider(),
+            const SizedBox(height: KuduSpacing.lg),
+
+            // Buyer / Vendor pill toggle
+            KuduSegmentedControl<UserType>(
+              items: const [
+                (UserType.customer, "Buyer"),
+                (UserType.vendor, "Vendor"),
+              ],
+              selected: _userType,
+              onChanged: (v) => setState(() => _userType = v),
+            ),
+            const SizedBox(height: KuduSpacing.md),
+
+            // Split pill First Name | Last Name (matches reference!)
+            KuduSplitPillRow(
+              left: KuduTextField(
+                hint: "First Name",
+                controller: _firstNameController,
+                textInputAction: TextInputAction.next,
+                validator: InputValidator.validateValidInput,
+                borderRadius: KuduSplitPillRow.leftRadius,
+              ),
+              right: KuduTextField(
+                hint: "Last Name",
+                controller: _lastNameController,
+                textInputAction: TextInputAction.next,
+                validator: InputValidator.validateValidInput,
+                borderRadius: KuduSplitPillRow.rightRadius,
+              ),
+            ),
+            const SizedBox(height: KuduSpacing.md),
+
+            KuduTextField(
+              hint: "Email",
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              validator: InputValidator.validateEmail,
+            ),
+            const SizedBox(height: KuduSpacing.md),
+
+            // Split pill Password + Eye toggle cap (matches reference!)
+            KuduTextField(
+              hint: "Password",
+              controller: _passwordController,
+              isPassword: true,
+              textInputAction: TextInputAction.next,
+              validator: (v) {
+                if (v == null || v.length < 6) {
+                  return "At least 6 characters";
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: KuduSpacing.md),
+
+            // Pill-styled Phone Number field
+            IntlPhoneField(
+              initialCountryCode: "NG",
+              pickerDialogStyle: PickerDialogStyle(
+                backgroundColor: KuduColors.surface,
+              ),
+              autovalidateMode: AutovalidateMode.onUnfocus,
+              flagsButtonPadding: const EdgeInsets.only(left: 14),
+              dropdownIconPosition: IconPosition.trailing,
+              style: KuduTypography.bodyLarge.copyWith(
+                color: KuduColors.ink,
+                fontSize: 14.5,
+              ),
+              decoration: InputDecoration(
+                hintText: "Phone Number",
+                hintStyle: KuduTypography.bodyMedium.copyWith(
+                  color: KuduColors.muted,
+                  fontSize: 14.5,
+                ),
+                filled: true,
+                fillColor: KuduColors.surfaceMuted,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: KuduRadii.circular(KuduRadii.xxl),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: KuduRadii.circular(KuduRadii.xxl),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: KuduRadii.circular(KuduRadii.xxl),
+                  borderSide:
+                      const BorderSide(color: KuduColors.primary, width: 1.5),
+                ),
+                errorBorder: OutlineInputBorder(
+                  borderRadius: KuduRadii.circular(KuduRadii.xxl),
+                  borderSide:
+                      const BorderSide(color: KuduColors.danger, width: 1.3),
+                ),
+              ),
+              invalidNumberMessage: "Invalid phone number",
+              onChanged: (number) {
+                _phoneNumber = _formatNumber(number);
+              },
+            ),
+            const SizedBox(height: KuduSpacing.md),
+
+            KuduButton(
+              label: "Create account",
+              variant: KuduButtonVariant.primary,
+              size: KuduButtonSize.lg,
+              onPressed: _handleSubmit,
+            ),
+            const SizedBox(height: KuduSpacing.lg),
+            const TermsAndConditionsStatement(),
+          ],
+        ),
+      ),
+    );
   }
 }

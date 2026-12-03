@@ -1,20 +1,16 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:kudu/core/sample_data.dart';
+import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/images.dart';
 import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/enums_and_extensions.dart';
 import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
 import '../../models/search_filter.dart';
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
 import '../../services/country_service.dart';
@@ -119,50 +115,69 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
       child: GestureDetector(
           onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           child: Scaffold(
-            appBar: AppBar(
-              title: Text(
-                widget.searchFilter?.category ?? "Search for Anything",
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-              ),
-              centerTitle: false,
-              bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
+        backgroundColor: KuduColors.cream,
+            appBar: KuduAppBar(
+        title: widget.searchFilter?.category ?? "Search",
+        onBack: (){
+                  Navigator.of(context).pop();
+                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
+                },
+        bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
                 _debouncer.run(() {
                   getProducts(searchTerm: s);
                 });
               },),
-              titleSpacing: 0,
-              leading: AppBackButton(
-                onPressed: (){
-                  Navigator.of(context).pop();
-                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
-                },
-              ),
-            ),
+      ),
             body: SafeArea(
-                minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 24, UiConstant.horizontalPadding, 10),
+                minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 12, UiConstant.horizontalPadding, 0),
                 child: Builder(
                   builder: (context) {
                     if((products?.data ?? []).isEmpty && !loading){
-                      return const Center(child: Text("No Products Available"));
+                      return Center(
+                        child: SingleChildScrollView(
+                          child: KuduIllustratedState(
+                            illustration: AppUiImage.illoBag,
+                            title: "Nothing here yet",
+                            message: searchController.text.trim().isNotEmpty
+                                ? "No results for “${searchController.text.trim()}”. Try a shorter or different keyword."
+                                : "We couldn't find products in this category. Check back soon or explore other categories.",
+                            actionLabel: "Browse categories",
+                            onAction: () => const CategoriesScreenRoute().push(context),
+                          ),
+                        ),
+                      );
                     }
 
                     if(loading){
                       return SingleChildScrollView(
                         child: Wrap(
                           direction: Axis.horizontal,
-                          runSpacing: 19,
-                          spacing: 5,
+                          runSpacing: 16,
+                          spacing: 10,
                           children: (["","","","","","","","","",""]).map((product) => ProductCardView1(ProductData(),isLoading: true)).toList(),
                         ),
                       );
                     }
 
+                    final results = products?.data ?? [];
                     return SingleChildScrollView(
-                      child: Wrap(
-                        direction: Axis.horizontal,
-                        runSpacing: 19,
-                        spacing: 5,
-                        children: (products?.data ?? []).map((product) => ProductCardView1(product)).toList(),
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            results.length == 1 ? "1 result" : "${results.length} results",
+                            style: KuduTypography.labelMedium.copyWith(color: KuduColors.muted),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            direction: Axis.horizontal,
+                            runSpacing: 16,
+                            spacing: 10,
+                            children: results.map((product) => ProductCardView1(product)).toList(),
+                          ),
+                        ],
                       ),
                     );
                   }

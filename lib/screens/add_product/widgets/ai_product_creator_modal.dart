@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -141,7 +141,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(
-                      color: isActive ? AppUiColor.primary : Colors.grey.shade300,
+                      color: isActive ? AppUiColor.primary : KuduColors.border,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -159,7 +159,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                       width: 32,
                       height: 3,
                       margin: const EdgeInsets.symmetric(horizontal: 4),
-                      color: _step > stepNum ? AppUiColor.primary : Colors.grey.shade200,
+                      color: _step > stepNum ? AppUiColor.primary : KuduColors.surfaceMuted,
                     ),
                 ],
               );
@@ -194,7 +194,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: !_isAuction ? AppUiColor.primary : Colors.grey.shade300,
+                          color: !_isAuction ? AppUiColor.primary : KuduColors.border,
                           width: 1.5,
                         ),
                         borderRadius: BorderRadius.circular(14),
@@ -211,7 +211,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                           SizedBox(height: 4),
                           Text(
                             "Standard Product",
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                            style: TextStyle(fontSize: 12, color: KuduColors.muted),
                           ),
                         ],
                       ),
@@ -231,7 +231,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: _isAuction ? AppUiColor.primary : Colors.grey.shade300,
+                          color: _isAuction ? AppUiColor.primary : KuduColors.border,
                           width: 1.5,
                         ),
                         borderRadius: BorderRadius.circular(14),
@@ -248,7 +248,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                           SizedBox(height: 4),
                           Text(
                             "Accept Bids",
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                            style: TextStyle(fontSize: 12, color: KuduColors.muted),
                           ),
                         ],
                       ),
@@ -307,9 +307,9 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                  border: Border.all(color: KuduColors.border, style: BorderStyle.solid),
                   borderRadius: BorderRadius.circular(16),
-                  color: const Color(0xFFF9FAFB),
+                  color: KuduColors.surfaceMuted,
                 ),
                 child: Column(
                   children: [
@@ -322,7 +322,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
                     const SizedBox(height: 4),
                     const Text(
                       "Clear photos yield the best AI auto-fill results",
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: 12, color: KuduColors.muted),
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -370,7 +370,7 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
             const Text(
               "Extracting title, description, category, and price recommendations",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+              style: TextStyle(fontSize: 13, color: KuduColors.muted),
             ),
             const SizedBox(height: 30),
           ],
@@ -379,11 +379,11 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
           if (_step == 4 && _aiResult != null) ...[
             const Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.green, size: 20),
+                Icon(Icons.check_circle_rounded, color: KuduColors.success, size: 20),
                 SizedBox(width: 8),
                 Text(
                   "AI Analysis Complete!",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.green),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KuduColors.success),
                 ),
               ],
             ),
@@ -391,9 +391,9 @@ class _AiProductCreatorModalState extends State<AiProductCreatorModal> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                color: KuduColors.surfaceMuted,
+                borderRadius: KuduRadii.circular(KuduRadii.lg),
+                border: Border.all(color: KuduColors.surfaceMuted),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,13 +438,13 @@ class _AiPreviewRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: KuduColors.muted)),
         const SizedBox(height: 2),
         Text(
           value,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: KuduColors.ink),
         ),
       ],
     );

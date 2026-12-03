@@ -1,9 +1,7 @@
 import 'package:flutter/cupertino.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/phone_number.dart';
-import 'package:kudu/core/colors.dart';
-import 'package:kudu/core/constants.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 import 'package:kudu/providers/profile_provider.dart';
 import 'package:kudu/screens/edit_profile/screen.dart';
 import 'package:provider/provider.dart';
@@ -32,79 +30,51 @@ class _NewPhoneNumberState extends State<NewPhoneNumber> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Change Phone Number",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Change phone number",
       ),
-      body: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(
-          UiConstant.horizontalPadding,
-          30,
-          UiConstant.horizontalPadding,
-          10,
+      bottomNavigationBar: KuduBottomBar(
+        child: KuduButton(
+          label: "Send verification code",
+          isLoading: _busy,
+          onPressed: isValidPhoneNumber ? _submit : null,
         ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: Column(
-              children: [
-                const SizedBox(height: 20),
-                IntlPhoneNumberField(
-                  hintText: "New phone number",
-                  initialCompletePhoneNumber: phoneNumber,
-                  onSaved: (phoneNum) {
-                    if (phoneNum != null) {
-                      phoneNumber = phoneNum.completeNumber;
-                    }
-                  },
-                  onChanged: updatePhoneNumberValidity,
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isValidPhoneNumber
-                        ? AppUiColor.primary
-                        : AppUiColor.buttonFillGrey200,
-                    disabledBackgroundColor: AppUiColor.buttonFillGrey200,
-                    disabledForegroundColor: Colors.grey[600],
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9.0),
-                    ),
-                  ),
-                  onPressed: isValidPhoneNumber
-                      ? () {
-                          if (formKey.currentState!.validate()) {
-                            Provider.of<ProfileViewModel>(context,
-                                    listen: false)
-                                .updatePhoneNumber(
-                              context: context,
-                              newPhoneNumber: phoneNumber!,
-                            );
-                            // Handle the saved phone number
-                          }
-                        }
-                      : null,
-                  child: Text(
-                    "Save",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color:
-                          isValidPhoneNumber ? Colors.white : Colors.grey[600],
-                    ),
-                  ),
-                )
-              ],
+      ),
+      body: Form(
+        key: formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Text(
+              "We'll text a code to your new number to confirm it.",
+              style: KuduTypography.bodyMedium,
             ),
-          ),
+            const SizedBox(height: 18),
+            IntlPhoneNumberField(
+              hintText: "New phone number",
+              initialCompletePhoneNumber: phoneNumber,
+              onSaved: (phoneNum) {
+                if (phoneNum != null) phoneNumber = phoneNum.completeNumber;
+              },
+              onChanged: updatePhoneNumberValidity,
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (_busy || !(formKey.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    try {
+      await Provider.of<ProfileViewModel>(context, listen: false)
+          .updatePhoneNumber(context: context, newPhoneNumber: phoneNumber!);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 }

@@ -11,8 +11,8 @@ class _OrderSummary extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(21, 18, 20, 17),
       decoration: BoxDecoration(
           color: AppUiColor.grey50,
-          border: Border.all(color: const Color(0xFFF1F1F1)),
-          borderRadius: BorderRadius.circular(11)),
+          border: Border.all(color: KuduColors.border),
+          borderRadius: KuduRadii.circular(KuduRadii.lg)),
       child: Column(
         children: [
           _OrderSummaryEntry(
@@ -43,7 +43,7 @@ class _OrderSummary extends StatelessWidget {
             children: [
               const Text("Total",
                   style: TextStyle(
-                      color: Colors.black,
+                      color: KuduColors.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w400)),
               Text(
@@ -51,7 +51,7 @@ class _OrderSummary extends StatelessWidget {
                       price: orderSummary.total(),
                       currency: orderSummary.currency),
                   style: const TextStyle(
-                      color: Colors.black,
+                      color: KuduColors.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w500)),
             ],
@@ -81,12 +81,12 @@ class _OrderSummaryEntry extends StatelessWidget {
       children: [
         Text(label,
             style: const TextStyle(
-                color: Color(0xFF9E9E9E),
+                color: KuduColors.muted,
                 fontSize: 14,
                 fontWeight: FontWeight.w300)),
         Text(formattedPrice,
             style: const TextStyle(
-                color: Colors.black,
+                color: KuduColors.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w400)),
       ],
@@ -124,10 +124,10 @@ class _CouponEntry extends StatelessWidget {
                 fillColor: Colors.white,
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE7E7E7))),
+                    borderSide: const BorderSide(color: KuduColors.border)),
                 enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE7E7E7))),
+                    borderSide: const BorderSide(color: KuduColors.border)),
               ),
             ),
           ),
@@ -136,7 +136,7 @@ class _CouponEntry extends StatelessWidget {
               onPressed: () {},
               child: const Text("APPLY",
                   style: TextStyle(
-                      color: Color(0xFF939393),
+                      color: KuduColors.muted,
                       fontSize: 14,
                       fontWeight: FontWeight.w400))),
         ],
@@ -155,7 +155,7 @@ class _OrderSummaryHeader extends StatelessWidget {
       children: [
         Text("Order Summary",
             style: TextStyle(
-                color: Color(0xFF9e9e9e),
+                color: KuduColors.muted,
                 fontWeight: FontWeight.w400,
                 fontSize: 14)),
         Text("See Details >",

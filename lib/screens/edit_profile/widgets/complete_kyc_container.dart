@@ -10,10 +10,10 @@ class _CompleteKYCContainer extends StatelessWidget {
     final needsChanges = userProfile.kycStatus == 'rejected' ||
         userProfile.kycStatus == 'changes_requested';
     final title = isPending
-        ? 'KYC Under Review'
+        ? 'KYC under review'
         : needsChanges
-            ? 'KYC Changes Requested'
-            : 'Unverified Business Profile';
+            ? 'KYC changes requested'
+            : 'Get your business verified';
     final message = isPending
         ? 'Your details are being reviewed. We will notify you when a decision has been made.'
         : needsChanges
@@ -22,82 +22,50 @@ class _CompleteKYCContainer extends StatelessWidget {
     final buttonText = isPending
         ? 'View KYC'
         : needsChanges
-            ? 'Fix KYC Details'
+            ? 'Fix KYC details'
             : 'Complete KYC';
     return GestureDetector(
       onTap: () {
         userProfile.accountType == "Vendor"
             ? const DoKYCScreenRoute().push(context)
-            : showDialog(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('Switch Account'),
-                  content: const Text(
-                    'Would you like to switch to a vendor account? This will allow you to complete the KYC process.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(c),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.pop(c);
-                        var response = await Provider.of<HomeViewModel>(context,
-                                listen: false)
-                            .becomeVendor(context: context);
-                        if (response) {
-                          const DoKYCScreenRoute().push(context);
-                          AppUiOverlay().showSuccessSnackbarMessage(context,
-                              message:
-                                  "You are now a vendor, please complete your KYC");
-                        }
-                      },
-                      child: const Text('Switch to Vendor'),
-                    ),
-                  ],
-                ),
-              );
+            : VendorSwitch.promptBecomeVendor(context);
       },
       child: Container(
-        height: 300,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.fromLTRB(23, 10, 23, 10),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFFEBEFFF),
-          borderRadius: BorderRadius.circular(8.33),
+          color: KuduColors.navy,
+          borderRadius: KuduRadii.circular(KuduRadii.xl),
         ),
-        child: Column(
+        clipBehavior: Clip.antiAlias,
+        child: Row(
           children: [
-            Image.asset(
-              AppUiImage.illustrationDocument,
-              height: 132,
-              width: 132,
-              fit: BoxFit.contain,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  KuduEyebrowLabel(
+                    isPending ? "In review" : "Verification",
+                    color: KuduColors.primaryLight,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(title,
+                      style: KuduTypography.titleLarge
+                          .copyWith(color: Colors.white)),
+                  const SizedBox(height: 4),
+                  Text(message,
+                      style: KuduTypography.bodySmall
+                          .copyWith(color: KuduColors.textOnDarkMuted)),
+                  const SizedBox(height: 12),
+                  KuduBadge(
+                    label: buttonText,
+                    tone: KuduBadgeTone.light,
+                    icon: Icons.arrow_forward_rounded,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 13),
-            Text(title,
-                textAlign: TextAlign.center,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 7),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: Color(0xFF8391A1), fontWeight: FontWeight.w600)),
-            const SizedBox(height: 21),
-            Container(
-              height: 42,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppUiColor.primary,
-                borderRadius: BorderRadius.circular(9.3),
-              ),
-              child: Text(
-                buttonText,
-                style: const TextStyle(fontSize: 14, color: Colors.white),
-              ),
-            )
+            const SizedBox(width: 8),
+            Image.asset(AppUiImage.illoStore, height: 86),
           ],
         ),
       ),

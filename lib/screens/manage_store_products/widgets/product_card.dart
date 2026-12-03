@@ -15,8 +15,8 @@ class _CartProductCard extends StatelessWidget {
       height: 120,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 9),
       decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E2E2))),
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
+          border: Border.all(color: KuduColors.border)),
       child: Row(
         children: [
           // product image
@@ -69,7 +69,7 @@ class _ProductInfo extends StatelessWidget {
             style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: Color(0xFF9E9E9E))),
+                color: KuduColors.muted)),
         const Expanded(child: SizedBox()),
         Text(formattedPrice,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))
@@ -87,41 +87,26 @@ class _EditAndRemove extends StatelessWidget {
   });
 
   Future<void> _showDeleteConfirmation(BuildContext context) async {
-    return showDialog(
+    final ok = await KuduModal.showConfirm(
       context: context,
-      builder: (BuildContext context1) {
-        return AlertDialog(
-          title: const Text('Delete Product'),
-          content: const Text('Are you sure you want to delete this product?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context1).pop();
-                if(product.isAuction){
-                  Provider.of<StoreViewModel>(context, listen: false).deleteAuctionProduct(
-                    context: context,
-                    productId: product.id!,
-                  );
-                }else{
-                  Provider.of<StoreViewModel>(context, listen: false).deleteProduct(
-                    context: context,
-                    productId: product.id!,
-                  );
-                }
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.red,
-              ),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
+      title: 'Delete "${product.name ?? 'this product'}"?',
+      description:
+          "It will be removed from your store and buyers won't be able to find it.",
+      confirmLabel: 'Delete',
+      isDanger: true,
     );
+    if (!ok || !context.mounted) return;
+    if (product.isAuction) {
+      Provider.of<StoreViewModel>(context, listen: false).deleteAuctionProduct(
+        context: context,
+        productId: product.id!,
+      );
+    } else {
+      Provider.of<StoreViewModel>(context, listen: false).deleteProduct(
+        context: context,
+        productId: product.id!,
+      );
+    }
   }
 
   @override

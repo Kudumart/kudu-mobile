@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:kudu/core/design_system/design_system.dart';
+import 'package:kudu/app/vendor_switch.dart';
 
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/cupertino.dart';
@@ -10,9 +12,7 @@ import 'package:kudu/app/locator.dart';
 import 'package:kudu/core/services/profile_service.dart';
 import 'package:kudu/core/services/utility_storage_service.dart';
 import 'package:kudu/data/api/model_error.dart';
-import 'package:kudu/core/colors.dart';
 import 'package:kudu/app/routes/routes.dart';
-import 'package:kudu/core/shared_widgets/back_button.dart';
 import 'package:kudu/core/shared_widgets/overlay/overlay.dart';
 import 'package:kudu/models/user.dart';
 import 'package:kudu/providers/profile_provider.dart';
@@ -22,12 +22,9 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/images.dart';
 import '../../core/shared_widgets/avatar.dart';
-import '../../providers/home_provider.dart';
 
 part 'widgets/new_email_screen.dart';
 
-part 'widgets/edit_button.dart';
-part 'widgets/custom_text_field.dart';
 part 'widgets/form_fields.dart';
 part 'widgets/phone_number_field.dart';
 part 'widgets/complete_kyc_container.dart';
@@ -60,7 +57,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           UserData.fromJson(decodedData as Map<String, dynamic>);
     } catch (e) {
       throw ApiError(
-        title: "Failed to Load Profile",
+        title: "Edit profile",
         message: e.toString(),
       );
     }
@@ -69,21 +66,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Edit Profile",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        forceMaterialTransparency: true,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Edit profile",
+        subtitle: "Your personal details",
       ),
       body: SafeArea(
         minimum: const EdgeInsets.fromLTRB(
           UiConstant.horizontalPadding,
-          30,
+          8,
           UiConstant.horizontalPadding,
-          10,
+          0,
         ),
         child: FutureBuilder<UserData>(
           future: _fetchUserProfile,
@@ -119,40 +112,57 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 }
               });
               return const Center(
-                child: Text("Failed to load user profile."),
+                child: KuduIllustratedState(
+                  illustration: AppUiImage.illoBag,
+                  title: "Couldn't load your profile",
+                  message: "Check your connection and open this page again.",
+                ),
               );
             }
 
             if (snapshot.hasData) {
               final userProfile = snapshot.data!;
               return SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 32),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Stack(
-                      children: [
-                        UserCircleAvatar(
-                          userProfile.photo,
-                          circleRadius: 50,
-                          imageSize: const Size(104, 104),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: KuduColors.primary,
                         ),
-                        const Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Icon(
-                            Icons.camera_alt,
-                            color: AppUiColor.primary,
-                          ),
-                        )
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const SizedBox(height: 33),
-                    _FormFields(userProfile),
-                    const SizedBox(height: 21),
-                    if (userProfile.isVerified != true)
-                      _CompleteKYCContainer(
-                        userProfile: userProfile,
+                        child: UserCircleAvatar(
+                          userProfile.photo,
+                          circleRadius: 44,
+                          imageSize: const Size(88, 88),
+                        ),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "${userProfile.firstName ?? ''} ${userProfile.lastName ?? ''}"
+                          .trim(),
+                      textAlign: TextAlign.center,
+                      style: KuduTypography.headlineMedium,
+                    ),
+                    if ((userProfile.email ?? '').isNotEmpty)
+                      Text(
+                        userProfile.email!,
+                        textAlign: TextAlign.center,
+                        style: KuduTypography.bodySmall,
+                      ),
+                    const SizedBox(height: 24),
+                    // KYC only matters for sellers; customers get the
+                    // "Become a vendor" prompt on the Profile tab instead.
+                    if (userProfile.accountType?.toLowerCase() == 'vendor' &&
+                        userProfile.isVerified != true) ...[
+                      _CompleteKYCContainer(userProfile: userProfile),
+                      const SizedBox(height: 24),
+                    ],
+                    _FormFields(userProfile),
                   ],
                 ),
               );

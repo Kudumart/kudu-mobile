@@ -70,7 +70,7 @@ class _BidPriceInputState extends State<_BidPriceInput> {
                   fontSize: 28,
                   fontFamily: "Roboto",
                   fontWeight: FontWeight.w600,
-                  color: Colors.black),
+                  color: KuduColors.ink),
               onChanged: (val) {
                 final cleaned = val.replaceAll(RegExp(r'[^0-9.]'), '');
                 final parsed = double.tryParse(cleaned);

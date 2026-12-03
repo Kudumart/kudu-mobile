@@ -34,7 +34,7 @@ class _JoinBidButtonState extends State<_JoinBidButton> {
               text: TextSpan(
                   text: "Join Auction",
                   style:
-                      const TextStyle(fontSize: 13, color: Color(0xFF5F5F5F)),
+                      const TextStyle(fontSize: 13, color: KuduColors.muted),
                   children: [
                 const WidgetSpan(child: SizedBox(width: 9)),
                 TextSpan(

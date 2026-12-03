@@ -1,15 +1,13 @@
 import 'package:flutter/cupertino.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:kudu/core/images.dart';
 import 'package:kudu/models/get_subscription_model.dart';
-import 'package:kudu/models/subscription.dart';
 import 'package:kudu/core/colors.dart';
-import 'package:kudu/core/utils/price_formatter.dart';
 import 'package:kudu/providers/profile_provider.dart';
-import 'package:pay_with_paystack/pay_with_paystack.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 
 part 'widgets/subscription_plan_card.dart';
 
@@ -34,14 +32,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppUiColor.grey50,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: const Text("Subscriptions",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Subscription",
+        subtitle: "Choose the plan that fits your store",
       ),
       body: Consumer<ProfileViewModel>(
         builder: (context, model, child) {
@@ -70,8 +64,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       );
                     })
                   else
-                    const Center(
-                      child: Text("No subscription plans available"),
+                    const KuduIllustratedState(
+                      illustration: AppUiImage.illoStore,
+                      title: "No plans available",
+                      message: "Subscription plans will appear here soon. Pull down to refresh.",
                     ),
                 ],
               ),

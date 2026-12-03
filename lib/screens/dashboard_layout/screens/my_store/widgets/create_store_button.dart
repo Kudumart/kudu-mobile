@@ -1,48 +1,47 @@
 part of '../screen.dart';
 
-class _AddNewStoreButton extends StatelessWidget {
-  const _AddNewStoreButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: () => _openBottomSheet(context),
-      child: const Text(
-        "Add New",
-        style: TextStyle(fontSize: 14, color: AppUiColor.textBlue),
-      ),
-    );
-  }
-
-  _openBottomSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true, // To ensure content is visible with keyboard
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(30),
+/// Opens the create-store form in the standard draggable sheet.
+void openCreateStoreSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    useRootNavigator: true,
+    backgroundColor: KuduColors.surface,
+    barrierColor: KuduColors.scrim,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(KuduRadii.xxl)),
+    ),
+    builder: (context) {
+      return GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.92,
+          minChildSize: 0.4,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: KuduColors.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: scrollController,
+                    child: const CreateStoreForms(),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
-      ),
-      builder: (context) {
-        return GestureDetector(
-          onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
-          child: DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.6, // Initial height (60% of screen)
-            maxChildSize: 0.9, // Maximum height (90% of screen)
-            minChildSize: 0.3, // Minimum height (30% of screen)
-            builder: (context, scrollController) {
-              return SingleChildScrollView(
-                controller: scrollController,
-                child: CreateStoreForms(
-                    // onClickCreateStore: onAddNewStore,
-                    ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
+      );
+    },
+  );
 }

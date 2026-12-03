@@ -43,7 +43,7 @@ class _ContactSellerButtons extends StatelessWidget {
                 );
                 ChatScreenRoute(conversationListData).push(context);
               } else {
-                const SignUpOptionsScreenRoute(UserType.customer).push(context);
+                AuthGate.show(context);
               }
             },
             variant: AppButtonVariant.outline,
@@ -75,7 +75,7 @@ class _ContactSellerButtons extends StatelessWidget {
                 }
                 callNumber(context, product?.sellerPhoneNumber ?? "");
               } else {
-                const SignUpOptionsScreenRoute(UserType.customer).push(context);
+                AuthGate.show(context);
               }
             },
             icon: SvgPicture.asset(AppUiIcon.phone,

@@ -9,6 +9,8 @@ class ChatMessageView extends StatelessWidget {
   /// if [sent] is not null, time sent is displayed
   final DateTime sent;
   final bool seen;
+  /// True while an optimistic message is still being sent.
+  final bool sending;
 
   final TextStyle textStyle;
 
@@ -20,8 +22,9 @@ class ChatMessageView extends StatelessWidget {
     required this.color,
     this.tail = true,
     this.seen = false,
+    this.sending = false,
     this.textStyle = const TextStyle(
-      color: Colors.black87,
+      color: KuduColors.ink,
       fontSize: 14,
     ),
   });
@@ -31,12 +34,19 @@ class ChatMessageView extends StatelessWidget {
     bool stateTick = false;
     Icon? stateIcon;
 
-    if (seen) {
+    if (sending) {
+      stateTick = true;
+      stateIcon = const Icon(
+        Icons.schedule_rounded,
+        size: 14,
+        color: KuduColors.muted,
+      );
+    } else if (seen) {
       stateTick = true;
       stateIcon = const Icon(
         Icons.done_all,
-        size: 18,
-        color: Colors.black,
+        size: 16,
+        color: KuduColors.info,
       );
     }
 
@@ -80,7 +90,7 @@ class ChatMessageView extends StatelessWidget {
                   children: [
                     Align(
                       alignment: Alignment.bottomRight,
-                      child: Text(formatDate(sent, [HH, ":", nn, am]), style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                      child: Text(formatDate(sent, [HH, ":", nn, am]), style: const TextStyle(fontSize: 9, color: KuduColors.muted)),
                     ),
                     if (stateIcon != null && isSentByCurrentUser)
                       const SizedBox(width: 5),

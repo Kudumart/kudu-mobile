@@ -71,7 +71,7 @@ class _VendorOnboardingGuideState extends State<_VendorOnboardingGuide> {
   }
 
   Future<void> _openStore() async {
-    await const MyStoreScreenRoute().push(context);
+    const MyStoreScreenRoute().go(context);
     await _loadProgress();
   }
 
@@ -94,9 +94,7 @@ class _VendorOnboardingGuideState extends State<_VendorOnboardingGuide> {
   }
 
   Future<void> _openWallet() async {
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(builder: (_) => const WalletScreen()),
-    );
+    await KuduNav.push(context, const WalletScreen());
     await _loadProgress();
   }
 
@@ -140,71 +138,72 @@ class _VendorOnboardingGuideState extends State<_VendorOnboardingGuide> {
     if (!_loading && completed == steps.length) return const SizedBox.shrink();
     final progress = completed / steps.length;
 
+    if (!_loading && completed == steps.length) {
+      return const SizedBox.shrink();
+    }
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFFD8C2)),
+        color: KuduColors.navy,
+        borderRadius: KuduRadii.circular(KuduRadii.xl),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Stack(
             children: [
-              const Icon(Icons.fact_check_outlined,
-                  color: AppUiColor.primary, size: 17),
-              const SizedBox(width: 7),
-              const Expanded(
-                child: Text('Vendor Onboarding Guide',
-                    style:
-                        TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              Positioned(
+                right: -10,
+                top: 6,
+                child: Image.asset(AppUiImage.illoStore, height: 104),
               ),
-              Text('$completed of ${steps.length}',
-                  style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            ],
-          ),
-          const SizedBox(height: 9),
-          const Text('Ready to start selling on KuduMart?',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          const Text(
-            'Complete these steps to receive orders and withdraw your earnings.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF667085)),
-          ),
-          const SizedBox(height: 13),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: _loading ? null : progress,
-                    minHeight: 7,
-                    backgroundColor: const Color(0xFFF0F1F3),
-                    color: AppUiColor.primary,
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 130, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KuduEyebrowLabel('Seller setup · $completed of ${steps.length}',
+                        color: KuduColors.primaryLight),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Get your store ready to sell',
+                      style: KuduTypography.headlineMedium
+                          .copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: _loading ? null : progress,
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        color: KuduColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Text('${(progress * 100).round()}%',
-                  style: const TextStyle(
-                      color: AppUiColor.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700)),
             ],
           ),
-          const SizedBox(height: 14),
-          ...steps.asMap().entries.map(
-                (entry) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _VendorOnboardingStepCard(
-                    number: entry.key + 1,
-                    step: entry.value,
-                  ),
-                ),
-              ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+            decoration: BoxDecoration(
+              color: KuduColors.surface,
+              borderRadius: KuduRadii.circular(KuduRadii.lg),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < steps.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                        height: 1, indent: 60, color: KuduColors.borderSubtle),
+                  _VendorOnboardingStepCard(number: i + 1, step: steps[i]),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -237,80 +236,53 @@ class _VendorOnboardingStepCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent =
-        step.completed ? const Color(0xFF159455) : AppUiColor.primary;
+    final done = step.completed;
     return Material(
-      color: step.completed ? const Color(0xFFF0FAF5) : const Color(0xFFFFFAF7),
-      borderRadius: BorderRadius.circular(11),
+      color: Colors.transparent,
       child: InkWell(
-        onTap: step.onTap,
-        borderRadius: BorderRadius.circular(11),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: step.completed
-                  ? const Color(0xFFB7E4CD)
-                  : const Color(0xFFFFE0CF),
-            ),
-          ),
+        onTap: done ? null : step.onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(9),
+                  color: done ? KuduColors.successSoft : KuduColors.primarySoft,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(step.icon, size: 18, color: accent),
+                alignment: Alignment.center,
+                child: done
+                    ? const Icon(Icons.check_rounded,
+                        size: 18, color: KuduColors.success)
+                    : Text(
+                        '$number',
+                        style: KuduTypography.labelLarge
+                            .copyWith(color: KuduColors.primaryDark),
+                      ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(step.title,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w700)),
-                        ),
-                        Text(step.completed ? 'Done' : 'Step $number',
-                            style: TextStyle(
-                                color: accent,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700)),
-                      ],
+                    Text(
+                      step.title,
+                      style: KuduTypography.titleMedium.copyWith(
+                        color: done ? KuduColors.muted : KuduColors.ink,
+                        decoration: done ? TextDecoration.lineThrough : null,
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(step.description,
-                        style: const TextStyle(
-                            fontSize: 11, color: Color(0xFF667085))),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(step.completed ? 'Completed' : step.action,
-                            style: TextStyle(
-                                color: accent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 3),
-                        Icon(
-                            step.completed
-                                ? Icons.check_circle_outline
-                                : Icons.arrow_forward,
-                            color: accent,
-                            size: 15),
-                      ],
-                    ),
+                    if (!done) ...[
+                      const SizedBox(height: 1),
+                      Text(step.description, style: KuduTypography.bodySmall),
+                    ],
                   ],
                 ),
               ),
+              if (!done)
+                KuduBadge(label: step.action, tone: KuduBadgeTone.primary),
             ],
           ),
         ),

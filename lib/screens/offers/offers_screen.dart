@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/app/routes/routes.dart';
+import 'package:kudu/core/images.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/colors.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/shared_widgets/overlay/overlay.dart';
 import '../../providers/home_provider.dart';
 import '../cart/create_shipping_address.dart';
@@ -45,15 +47,15 @@ class _OffersScreenState extends State<OffersScreen> {
   Color _statusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'accepted':
-        return const Color(0xFF16A34A);
+        return KuduColors.success;
       case 'countered':
-        return Colors.blue;
+        return KuduColors.info;
       case 'completed':
         return const Color(0xFF0D9488);
       case 'rejected':
-        return Colors.red;
+        return KuduColors.danger;
       default:
-        return Colors.orange;
+        return KuduColors.primary;
     }
   }
 
@@ -101,9 +103,7 @@ class _OffersScreenState extends State<OffersScreen> {
         context,
         message: "Please set your delivery address before completing payment",
       );
-      await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute(builder: (context) => const CreateShippingAddress()),
-      );
+      await KuduNav.push(context, const CreateShippingAddress());
       return;
     }
 
@@ -147,72 +147,57 @@ class _OffersScreenState extends State<OffersScreen> {
       AppUiOverlay.dismissLoadingIndicator();
 
       if (checkedOut && mounted) {
-        Navigator.of(context, rootNavigator: true).push(
-          MaterialPageRoute(builder: (context) => const OrderMainScreen()),
-        );
+        KuduNav.push(context, const OrderMainScreen());
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final pending = _offers
+        .where((o) => (o['status']?.toString().toLowerCase() ?? '') == 'pending')
+        .length;
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: const Text(
-          "My Offers & Negotiations",
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: false,
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Offers & negotiations",
+        subtitle: _offers.isEmpty
+            ? "Prices you've proposed to sellers"
+            : pending > 0
+                ? "$pending awaiting a reply"
+                : "${_offers.length} offers",
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _offers.isEmpty
-              ? _buildEmptyState()
-              : RefreshIndicator(
-                  onRefresh: _loadOffers,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _offers.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      final offer = _offers[index];
-                      return _buildOfferCard(offer);
-                    },
-                  ),
-                ),
+          ? const KuduLoader(message: "Loading your offers…")
+          : RefreshIndicator(
+              color: KuduColors.primary,
+              onRefresh: _loadOffers,
+              child: _offers.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [_buildEmptyState()],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics()),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                      itemCount: _offers.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) =>
+                          _buildOfferCard(_offers[index]),
+                    ),
+            ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppUiColor.primary.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.local_offer_outlined, size: 48, color: AppUiColor.primary),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              "No Active Offers",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              "You can negotiate prices directly with sellers on KuduMart. Tap 'Make an Offer' on any product page to submit your proposed price.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey, height: 1.4),
-            ),
-          ],
-        ),
-      ),
+    return KuduIllustratedState(
+      illustration: AppUiImage.illoBag,
+      title: "No offers yet",
+      message:
+          "See something you like? Tap “Make an offer” on a product page to propose your price to the seller.",
+      actionLabel: "Browse products",
+      onAction: () => const HomeScreenRoute().go(context),
     );
   }
 
@@ -229,16 +214,9 @@ class _OffersScreenState extends State<OffersScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: KuduColors.surface,
+        borderRadius: KuduRadii.circular(KuduRadii.lg),
+        border: Border.all(color: KuduColors.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -260,7 +238,7 @@ class _OffersScreenState extends State<OffersScreen> {
                       errorBuilder: (_, __, ___) => Container(
                         width: 54,
                         height: 54,
-                        color: Colors.grey[100],
+                        color: KuduColors.surfaceMuted,
                         child: const Icon(Icons.image_not_supported_outlined, size: 20),
                       ),
                     ),
@@ -281,7 +259,7 @@ class _OffersScreenState extends State<OffersScreen> {
                         "Listed: ${_formatMoney(originalPrice)}",
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey[600],
+                          color: KuduColors.textSecondary,
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
@@ -315,7 +293,7 @@ class _OffersScreenState extends State<OffersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text("Your Offered Price", style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const Text("Your Offered Price", style: TextStyle(fontSize: 11, color: KuduColors.muted)),
                       const SizedBox(height: 2),
                       Text(
                         _formatMoney(offeredPrice),
@@ -329,11 +307,11 @@ class _OffersScreenState extends State<OffersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Seller's Counteroffer", style: TextStyle(fontSize: 11, color: Colors.blue)),
+                        const Text("Seller's Counteroffer", style: TextStyle(fontSize: 11, color: KuduColors.info)),
                         const SizedBox(height: 2),
                         Text(
                           _formatMoney(counterPrice),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.blue),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: KuduColors.info),
                         ),
                       ],
                     ),
@@ -345,7 +323,7 @@ class _OffersScreenState extends State<OffersScreen> {
               const SizedBox(height: 8),
               Text(
                 "Note: \"$message\"",
-                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey[700]),
+                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: KuduColors.textSecondary),
               ),
             ],
 
@@ -357,8 +335,8 @@ class _OffersScreenState extends State<OffersScreen> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red[700],
-                        side: BorderSide(color: Colors.red[200]!),
+                        foregroundColor: KuduColors.danger,
+                        side: BorderSide(color: KuduColors.danger.withValues(alpha: 0.35)),
                       ),
                       onPressed: () => _handleRespond(offerId, 'rejected'),
                       child: const Text("Decline"),
@@ -386,7 +364,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: KuduColors.success,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),

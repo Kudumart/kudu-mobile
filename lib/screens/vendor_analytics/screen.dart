@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/colors.dart';
 import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../models/vendor_dashboard_stats.dart';
 import '../../providers/store_viewmodel.dart';
 
@@ -41,7 +41,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: KuduColors.ink.withOpacity(0.1),
             blurRadius: 5,
             offset: const Offset(0, 2),
           ),
@@ -60,7 +60,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: KuduColors.ink.withOpacity(0.1),
               blurRadius: 5,
               offset: const Offset(0, 2),
             ),
@@ -71,7 +71,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
           children: [
             Text(
               value,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.black),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: KuduColors.ink),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -89,16 +89,15 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Analytics", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        centerTitle: false,
-        titleSpacing: 0,
-        leading: AppBackButton(onPressed: () => Navigator.of(context).pop()),
+        backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Analytics",
+        subtitle: "How your stores are performing",
       ),
       body: Consumer<StoreViewModel>(
         builder: (context, model, child) {
           if (loading) {
-            return const Center(child: CircularProgressIndicator());
+            return const KuduLoader(message: "Crunching your numbers…");
           }
           var stats = model.dashboardStats;
           var currencySymbol = "₦";
@@ -137,13 +136,20 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
                         children: [
                           const Text(
                             "Monthly Sales (Last 12 Months)",
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: KuduColors.ink),
                           ),
                           const SizedBox(height: 20),
                           if (monthlySales.every((m) => (m.total ?? 0) == 0)) ...[
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 20),
-                              child: Center(child: Text("No sales recorded yet")),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.insights_rounded, size: 32, color: KuduColors.textLight),
+                                  const SizedBox(height: 8),
+                                  Text("No sales recorded yet", style: KuduTypography.titleMedium),
+                                  Text("Your monthly sales chart will appear here.", style: KuduTypography.bodySmall),
+                                ],
+                              ),
                             ),
                           ] else ...[
                             SizedBox(
@@ -187,14 +193,14 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
                         children: [
                           const Text(
                             "Product Status",
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: KuduColors.ink),
                           ),
                           const SizedBox(height: 15),
-                          _statusRow("Active", breakdown.active ?? 0, breakdown.total, Colors.green),
+                          _statusRow("Active", breakdown.active ?? 0, breakdown.total, KuduColors.success),
                           const SizedBox(height: 8),
-                          _statusRow("Draft", breakdown.draft ?? 0, breakdown.total, Colors.orange),
+                          _statusRow("Draft", breakdown.draft ?? 0, breakdown.total, KuduColors.primary),
                           const SizedBox(height: 8),
-                          _statusRow("Inactive", breakdown.inactive ?? 0, breakdown.total, Colors.grey),
+                          _statusRow("Inactive", breakdown.inactive ?? 0, breakdown.total, KuduColors.muted),
                         ],
                       ),
                     ),
@@ -214,7 +220,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
       children: [
         SizedBox(
           width: 70,
-          child: Text(label, style: const TextStyle(fontSize: 13, color: Colors.black)),
+          child: Text(label, style: const TextStyle(fontSize: 13, color: KuduColors.ink)),
         ),
         Expanded(
           child: ClipRRect(
@@ -222,7 +228,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
             child: LinearProgressIndicator(
               value: percent.toDouble(),
               minHeight: 8,
-              backgroundColor: Colors.grey.withOpacity(0.2),
+              backgroundColor: KuduColors.muted.withOpacity(0.2),
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -230,7 +236,7 @@ class _VendorAnalyticsScreenState extends State<VendorAnalyticsScreen> {
         const SizedBox(width: 10),
         SizedBox(
           width: 30,
-          child: Text("$value", textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: Colors.black)),
+          child: Text("$value", textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: KuduColors.ink)),
         ),
       ],
     );

@@ -27,7 +27,7 @@ class _StoreNameState extends State<_StoreName> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               const Icon(CupertinoIcons.person_fill,
-                  color: Color(0xFF393939), size: 22),
+                  color: KuduColors.ink, size: 22),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(widget.store?.name ?? "Unavailable",
@@ -49,7 +49,7 @@ class _StoreNameState extends State<_StoreName> {
                 return Row(
                   children: [
                     const Icon(CupertinoIcons.person_fill,
-                        color: Color(0xFF393939), size: 22),
+                        color: KuduColors.ink, size: 22),
                     const SizedBox(width: 5),
                     Text(snapshot.data!,
                         style: const TextStyle(
@@ -59,13 +59,13 @@ class _StoreNameState extends State<_StoreName> {
               }
 
               return Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
+                baseColor: KuduColors.border,
+                highlightColor: KuduColors.surfaceMuted,
                 child: Container(
                   height: 20,
                   width: 100,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: KuduColors.border,
                     borderRadius: BorderRadius.circular(3.0),
                   ),
                 ),

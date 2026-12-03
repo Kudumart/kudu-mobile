@@ -16,16 +16,9 @@ class _BidCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(19, 20, 15, 13),
       decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFDDDDDD)),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x40C9C9C9),
-              offset: Offset(0, 4),
-              blurRadius: 18,
-              spreadRadius: 0,
-            )
-          ]),
+          border: Border.all(color: KuduColors.border),
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
+          ),
       child: Column(
         children: [
           // title, location, and store name
@@ -41,7 +34,7 @@ class _BidCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF5F5F5F)),
+                        color: KuduColors.muted),
                   ),
                   const SizedBox(height: 5),
                   _Location(bid.auction.location)
@@ -115,7 +108,7 @@ class _BidCard extends StatelessWidget {
                 child: ElevatedButton(
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (_) => const Color(0xFF1254FF)),
+                          (_) => KuduColors.info),
                       shape: WidgetStateProperty.resolveWith<OutlinedBorder>(
                           (_) => RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(7))),

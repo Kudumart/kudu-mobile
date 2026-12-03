@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/models/get_categories_model.dart';
@@ -55,7 +56,7 @@ class _CustomCatetoriesDropdownFieldState
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(6),
-      borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
+      borderSide: const BorderSide(color: KuduColors.border),
     );
 
     return DropdownButtonFormField<GetCategoriesModel>(
@@ -65,7 +66,7 @@ class _CustomCatetoriesDropdownFieldState
         return value == null ? "Field is Required" : null;
       },
       style: const TextStyle(
-        color: Colors.black,
+        color: KuduColors.ink,
         fontSize: 14,
       ),
       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -77,13 +78,13 @@ class _CustomCatetoriesDropdownFieldState
           labelText: widget.label,
           hintText: "Tap to Select",
           hintStyle: const TextStyle(fontSize: 14, color: AppUiColor.iconBlack),
-          labelStyle: const TextStyle(color: Colors.grey, fontSize: 12),
+          labelStyle: const TextStyle(color: KuduColors.muted, fontSize: 12),
           focusedBorder: border,
           enabledBorder: border,
           errorBorder: border,
           focusedErrorBorder: border,
           floatingLabelStyle:
-              const TextStyle(color: Colors.grey, fontSize: 12)),
+              const TextStyle(color: KuduColors.muted, fontSize: 12)),
       icon: const Icon(
         CupertinoIcons.chevron_down,
         size: 12,

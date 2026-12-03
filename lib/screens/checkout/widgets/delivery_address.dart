@@ -10,7 +10,7 @@ class _DeliveryAddressHeader extends StatelessWidget {
       children: [
         Text("Delivery Address",
             style: TextStyle(
-                color: Color(0xFF9e9e9e),
+                color: KuduColors.muted,
                 fontWeight: FontWeight.w400,
                 fontSize: 13)),
         Text("Change Address >",
@@ -43,7 +43,7 @@ class DeliveryAddressField extends StatelessWidget {
           const SizedBox(height: 10),
           Text(title!,
             style: const TextStyle(
-                color: Color(0xFF9e9e9e),
+                color: KuduColors.muted,
                 fontWeight: FontWeight.w400,
                 fontSize: 13,
             ),
@@ -59,7 +59,7 @@ class DeliveryAddressField extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 47, maxHeight: 48),
               hintText: hintText ?? "Enter your delivery address",
               hintStyle: const TextStyle(
-                  fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+                  fontSize: 14, color: KuduColors.muted, fontWeight: FontWeight.w500),
               filled: true,
               fillColor: AppUiColor.ghostWhite,
               enabledBorder: OutlineInputBorder(
@@ -68,7 +68,7 @@ class DeliveryAddressField extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10.0),
-                borderSide: const BorderSide(color: Colors.blue),
+                borderSide: const BorderSide(color: KuduColors.info),
               ),
             )),
       ],

@@ -54,7 +54,7 @@ class _ImagesCountView extends StatelessWidget {
       height: 23,
       width: 43,
       decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.46),
+          color: KuduColors.ink.withOpacity(0.46),
           borderRadius: BorderRadius.circular(5)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

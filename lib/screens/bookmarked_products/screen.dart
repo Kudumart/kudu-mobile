@@ -1,16 +1,15 @@
 import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:kudu/core/extensions.dart';
+import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/models/bookmarked_product.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/images.dart';
-import 'package:kudu/core/sample_data.dart';
 import 'package:kudu/core/utils/price_formatter.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/shared_widgets/product_card_view_1/product_card_view_1.dart';
 import '../../models/home/cart_list_model.dart';
 import '../../models/home/products_list_model.dart';
@@ -64,33 +63,43 @@ class _BookmarkedProductsScreenState extends State<BookmarkedProductsScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text(
-              "Bookmarked Products",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-            centerTitle: false,
-            titleSpacing: 0,
-            leading: AppBackButton(
-              onPressed: (){
+        backgroundColor: KuduColors.cream,
+          appBar: KuduAppBar(
+        title: "Saved items",
+        subtitle: (products?.data ?? []).isEmpty ? null : "${products!.data!.length} saved",
+        onBack: (){
                 Navigator.of(context).pop();
                 Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
               },
-            ),
-          ),
+      ),
           body: SafeArea(
             minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
             child: Builder(
                 builder: (context) {
+                  if (loading && (products?.data ?? []).isEmpty) {
+                    return const KuduLoader(message: "Loading saved items…");
+                  }
                   if((products?.data ?? []).isEmpty && !loading){
-                    return const Center(child: Text("No Products Bookmarked"));
+                    return Center(
+                      child: SingleChildScrollView(
+                        child: KuduIllustratedState(
+                          illustration: AppUiImage.illoBag,
+                          title: "Nothing saved yet",
+                          message: "Tap the bookmark on any product to keep it here for later.",
+                          actionLabel: "Discover products",
+                          onAction: () => const HomeScreenRoute().go(context),
+                        ),
+                      ),
+                    );
                   }
 
                   return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 8, bottom: 24),
                     child: Wrap(
                       direction: Axis.horizontal,
-                      runSpacing: 19,
-                      spacing: 5,
+                      runSpacing: 16,
+                      spacing: 10,
                       children: (products?.data ?? []).map((product) => BookmarkItem(
                         key: ValueKey(product.id),
                         product: product.product!,

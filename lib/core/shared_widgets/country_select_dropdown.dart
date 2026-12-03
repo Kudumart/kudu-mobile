@@ -77,12 +77,12 @@ class CountrySelectDropdown extends StatelessWidget {
             }).toList();
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.12) : const Color(0xFFF4F4F6),
-              borderRadius: BorderRadius.circular(20),
+              color: isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFF4F4F6),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: isDark ? Colors.white.withOpacity(0.2) : Colors.grey.shade300,
+                color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey.shade300,
                 width: 0.8,
               ),
             ),
@@ -95,10 +95,10 @@ class CountrySelectDropdown extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  currentCountry.label,
+                  currentCountry.value,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),

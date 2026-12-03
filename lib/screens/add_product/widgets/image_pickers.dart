@@ -93,7 +93,7 @@ class _ImagePickersState extends State<ImagePickers> {
                   imgUrl: _selectedPaths[index].startsWith('http') ? _selectedPaths[index] : "",
                   imageFile: _selectedPaths[index].startsWith('http') ? null : File(_selectedPaths[index]),
                   borderWidth: 0.5,
-                  borderColor: Colors.grey,
+                  borderColor: KuduColors.muted,
                   fit: BoxFit.cover,
                 ),
                 InkWell(
@@ -102,8 +102,8 @@ class _ImagePickersState extends State<ImagePickers> {
                   },
                   child: ClipRRect(borderRadius:const BorderRadius.only(topRight: Radius.circular(10),bottomLeft: Radius.circular(2)),child: Container(decoration: BoxDecoration(
                     color:Colors.white,
-                    border: Border.all(color: Colors.grey,width: 0.5)
-                  ),child: const Icon(Icons.clear,color: Colors.red,size: 20,))),
+                    border: Border.all(color: KuduColors.muted,width: 0.5)
+                  ),child: const Icon(Icons.clear,color: KuduColors.danger,size: 20,))),
                 ),
               ],
             );
@@ -167,7 +167,7 @@ class _ImagePickersState extends State<ImagePickers> {
 //             child: IconButton(
 //               padding: EdgeInsets.zero,
 //               constraints: const BoxConstraints(),
-//               icon: const Icon(Icons.close, color: Colors.red, size: 20),
+//               icon: const Icon(Icons.close, color: KuduColors.danger, size: 20),
 //               onPressed: onRemove,
 //             ),
 //           ),

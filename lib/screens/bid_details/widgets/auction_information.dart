@@ -9,8 +9,8 @@ class _AuctionInformation extends StatelessWidget {
     return Container(
         padding: const EdgeInsets.fromLTRB(16, 27, 16, 22),
         decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFDDDDDD)),
-            borderRadius: BorderRadius.circular(7)),
+            border: Border.all(color: KuduColors.border),
+            borderRadius: KuduRadii.circular(KuduRadii.lg)),
         child: Column(
           children: [
             const Align(

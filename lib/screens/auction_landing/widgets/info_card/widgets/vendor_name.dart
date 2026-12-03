@@ -26,7 +26,7 @@ class _StoreNameState extends State<_StoreName> {
           return RichText(
               text: TextSpan(
                   text: "Vendor: ",
-                  style: const TextStyle(fontSize: 12, color: Colors.black),
+                  style: const TextStyle(fontSize: 12, color: KuduColors.ink),
                   children: [
                     TextSpan(
                         text: widget.store?.name ?? "Unavailable",
@@ -46,7 +46,7 @@ class _StoreNameState extends State<_StoreName> {
                 return RichText(
                     text: TextSpan(
                         text: "Vendor: ",
-                        style: const TextStyle(fontSize: 12, color: Colors.black),
+                        style: const TextStyle(fontSize: 12, color: KuduColors.ink),
                         children: [
                       TextSpan(
                           text: snapshot.data!,
@@ -56,13 +56,13 @@ class _StoreNameState extends State<_StoreName> {
               }
 
               return Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
+                baseColor: KuduColors.border,
+                highlightColor: KuduColors.surfaceMuted,
                 child: Container(
                   height: 20,
                   width: 100,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: KuduColors.border,
                     borderRadius: BorderRadius.circular(3.0),
                   ),
                 ),

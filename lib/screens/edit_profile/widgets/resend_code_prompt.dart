@@ -9,7 +9,7 @@
 //         text: TextSpan(
 //             text: "Didn't receive the code?  ",
 //             style: const TextStyle(
-//                 fontSize: 14, fontWeight: FontWeight.w400, color: Colors.black),
+//                 fontSize: 14, fontWeight: FontWeight.w400, color: KuduColors.ink),
 //             children: [
 //           TextSpan(
 //               text: "Resend",

@@ -25,7 +25,7 @@ class _CustomOutlinedDropdownFieldState
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(6),
-      borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
+      borderSide: const BorderSide(color: KuduColors.border),
     );
     return DropdownButtonFormField<String>(
       validator: (value) {
@@ -33,7 +33,7 @@ class _CustomOutlinedDropdownFieldState
       },
       hint: widget.hintText,
       style: const TextStyle(
-        color: Colors.black,
+        color: KuduColors.ink,
         fontSize: 14,
       ),
       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -44,13 +44,13 @@ class _CustomOutlinedDropdownFieldState
           filled: false,
           labelText: widget.label,
           hintStyle: const TextStyle(fontSize: 14, color: AppUiColor.iconBlack),
-          labelStyle: const TextStyle(color: Colors.grey, fontSize: 12),
+          labelStyle: const TextStyle(color: KuduColors.muted, fontSize: 12),
           focusedBorder: border,
           enabledBorder: border,
           errorBorder: border,
           focusedErrorBorder: border,
           floatingLabelStyle:
-              const TextStyle(color: Colors.grey, fontSize: 12)),
+              const TextStyle(color: KuduColors.muted, fontSize: 12)),
       value: _selectedValue,
       icon: const Icon(
         CupertinoIcons.chevron_down,

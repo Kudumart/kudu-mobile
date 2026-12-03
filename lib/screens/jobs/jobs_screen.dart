@@ -1,24 +1,16 @@
-import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kudu/core/images.dart';
 import 'package:html/parser.dart';
 import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
 import 'package:kudu/screens/jobs/job_details_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:stacked/stacked.dart';
 
-import '../../models/enums_and_extensions.dart';
-import '../../models/home/products_list_model.dart';
 import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
-import '../../models/search_filter.dart';
 import '../../core/colors.dart';
 import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
 import '../product_search/screen.dart';
@@ -71,33 +63,35 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
       child: GestureDetector(
           onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           child: Scaffold(
-            appBar: AppBar(
-              title: const Text(
-                "Jobs",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-              ),
-              centerTitle: false,
-              bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
+        backgroundColor: KuduColors.cream,
+            appBar: KuduAppBar(
+        title: "Jobs",
+        onBack: (){
+                  Navigator.of(context).pop();
+                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
+                },
+        bottom: SearchBarWithFilter(controller: searchController,onChanged: (s){
                 if(mounted){
                   setState(() {
 
                   });
                 }
               },hint: "Search Available Jobs",),
-              titleSpacing: 0,
-              leading: AppBackButton(
-                onPressed: (){
-                  Navigator.of(context).pop();
-                  Provider.of<HomeViewModel>(context, listen: false).searchValue = "";
-                },
-              ),
-            ),
+      ),
             body: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 24, UiConstant.horizontalPadding, 10),
                 child: Builder(
                   builder: (context) {
                     if((jobs ?? []).isEmpty && !loading){
-                      return const Center(child: Text("No Jobs Available"));
+                      return const Center(
+                        child: SingleChildScrollView(
+                          child: KuduIllustratedState(
+                            illustration: AppUiImage.illoStore,
+                            title: "No open roles right now",
+                            message: "Vendors post jobs here regularly. Try another search or check back soon.",
+                          ),
+                        ),
+                      );
                     }
 
                     return ListView.builder(
@@ -121,7 +115,7 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.black,
+                                color: KuduColors.ink,
                               ),
                             ),
                             Row(
@@ -133,18 +127,18 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
-                                    color: Colors.black,
+                                    color: KuduColors.ink,
                                   ),
                                 ),
                                 20.width,
-                                const Icon(Icons.access_time_filled, size: 16, color: Colors.blue),
+                                const Icon(Icons.access_time_filled, size: 16, color: KuduColors.info),
                                 2.width,
                                 Text(
                                   job.jobType ?? "",
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
-                                    color: Colors.black,
+                                    color: KuduColors.ink,
                                   ),
                                 ),
                               ],
@@ -155,7 +149,7 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.black,
+                                color: KuduColors.ink,
                               ),
                             ),
                             Text(
@@ -163,7 +157,7 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w400,
-                                color: Colors.black,
+                                color: KuduColors.ink,
                               ),
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
@@ -171,7 +165,7 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                             10.height,
                             InkWell(
                               onTap: (){
-                                Navigator.of(context).push(MaterialPageRoute(builder: (context) => JobsDetailsScreen(job: job)));
+                                KuduNav.push(context, JobsDetailsScreen(job: job));
                               },
                               child: const SizedBox(
                                 height: 40,
@@ -182,7 +176,7 @@ class _JobsSearchScreenState extends State<JobsSearchScreen> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.black,
+                                      color: KuduColors.ink,
                                     ),
                                   ),
                                 ),

@@ -1,35 +1,18 @@
 import 'package:date_format/date_format.dart';
+import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/services.dart';
 import 'package:kudu/core/extensions.dart';
-import 'package:kudu/core/sample_data.dart';
 import 'package:kudu/core/shared_widgets/app_image.dart';
-import 'package:kudu/core/shared_widgets/product_card_view_1/product_card_view_1.dart';
-import 'package:kudu/models/home/cart_list_model.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/utils/input_validators.dart';
-import '../../models/enums_and_extensions.dart';
-import '../../models/home/customer_order_details.dart';
 import '../../models/home/order_details.dart';
-import '../../models/home/order_list_data.dart';
-import '../../models/home/products_list_model.dart';
-import '../../models/jobs/job_details_model.dart';
-import '../../models/product.dart';
 import '../../models/reviews/review_models.dart';
-import '../../models/search_filter.dart';
 import '../../core/colors.dart';
-import '../../core/constants.dart';
 import '../../core/images.dart';
-import '../../core/shared_widgets/back_button.dart';
 import '../../core/shared_widgets/overlay/overlay.dart';
-import '../../providers/chat_view_model.dart';
 import '../../providers/home_provider.dart';
-import '../../providers/profile_provider.dart';
-import '../add_product/screen.dart';
-import '../product_details/screen.dart';
-import '../product_search/screen.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
   final String? orderId;
@@ -88,6 +71,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   Future<void> cancelOrder() async {
+    AppUiOverlay.showLoadingIndicator(context);
     var provider = Provider.of<HomeViewModel>(context, listen: false);
     var newStatus = "cancelled";
     await Future.forEach((item?.data ?? <OrderDetail>[]), (e) async {
@@ -96,6 +80,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         e.status = newStatus;
       }
     });
+    AppUiOverlay.dismissLoadingIndicator();
     if(mounted){
       setState(() {
         loading = false;
@@ -103,6 +88,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
   Future<void> moveOrderToNextStatus() async {
+    AppUiOverlay.showLoadingIndicator(context);
     var provider = Provider.of<HomeViewModel>(context, listen: false);
     var currentStatus = item?.data?.firstOrNull?.status?.toLowerCase();
     var newStatus = "";
@@ -119,6 +105,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         e.status = newStatus;
       }
     });
+    AppUiOverlay.dismissLoadingIndicator();
     if(mounted){
       setState(() {
         loading = false;
@@ -128,42 +115,60 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   Future<void> _showConfirmDeliveryDialog() async {
     final codeController = TextEditingController();
-    final ok = await showDialog<bool>(
+    final formKey = GlobalKey<FormState>();
+    final ok = await KuduModal.show<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Confirm Delivery"),
-        content: Column(
+      title: "Confirm delivery",
+      icon: Icons.verified_rounded,
+      iconColor: KuduColors.success,
+      iconBackground: KuduColors.successSoft,
+      content: Form(
+        key: formKey,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Have you received your package in good condition? Confirming delivery completes the order and releases payment to the vendor.",
-              style: TextStyle(fontSize: 13),
+            Text(
+              "Enter the delivery code you received when your order was shipped. Only confirm after you've received and checked your item — this releases payment to the seller.",
+              style: KuduTypography.bodyMedium,
             ),
-            const SizedBox(height: 14),
-            TextField(
+            const SizedBox(height: 16),
+            KuduTextField(
               controller: codeController,
-              decoration: const InputDecoration(
-                labelText: "Delivery Confirmation Code (optional)",
-                hintText: "Enter 6-digit code if provided",
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
+              label: "Delivery code",
+              hint: "Enter delivery code",
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                TextInputFormatter.withFunction(
+                  (oldValue, newValue) =>
+                      newValue.copyWith(text: newValue.text.toUpperCase()),
+                ),
+              ],
+              validator: (v) => (v ?? '').trim().isEmpty
+                  ? "Enter the code to confirm delivery"
+                  : null,
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("Confirm Delivery"),
-          ),
-        ],
       ),
+      actions: [
+        KuduButton(
+          label: "Not yet",
+          variant: KuduButtonVariant.outline,
+          size: KuduButtonSize.md,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        KuduButton(
+          label: "Confirm",
+          variant: KuduButtonVariant.success,
+          size: KuduButtonSize.md,
+          onPressed: () {
+            if (formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(true);
+            }
+          },
+        ),
+      ],
     );
 
     if (ok == true) {
@@ -288,691 +293,476 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    var profileViewModel = Provider.of<ProfileViewModel>(context, listen: false);
     var provider = Provider.of<HomeViewModel>(context, listen: false);
+    final items = item?.data ?? <OrderDetail>[];
+    final first = items.firstOrNull;
+    final isSeller = provider.accountType == 'Vendor' &&
+        first?.vendorId == provider.userData?.id;
+    final placed =
+        DateTime.tryParse(first?.createdAt ?? "")?.toLocal() ?? DateTime.now();
+    final orderRef = (first?.orderId ?? widget.orderId ?? "");
+    final shortRef = orderRef.length > 8
+        ? orderRef.substring(orderRef.length - 8).toUpperCase()
+        : orderRef.toUpperCase();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          "Order Details",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        centerTitle: false,
-        titleSpacing: 0,
-        leading: AppBackButton(
-          onPressed: (){
-            Navigator.of(context).pop();
-          },
-        ),
+      backgroundColor: KuduColors.cream,
+      appBar: KuduAppBar(
+        title: "Order details",
+        subtitle: shortRef.isEmpty ? null : "#$shortRef",
       ),
-      body: Container(
-        color: Colors.grey.withAlpha(30),
-        height: double.infinity,
-        width: double.infinity,
-        child: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(UiConstant.horizontalPadding, 0, UiConstant.horizontalPadding, 10),
-          child: Builder(
-            builder: (context) {
-              if((item?.data ?? []).isEmpty && !loading){
-                return const Center(child: Text("Order Unavailable"));
-              }
-              if(loading){
-                return const Center(child: CircularProgressIndicator());
-              }
+      body: Builder(builder: (context) {
+        if (loading) return const KuduLoader(message: "Loading order…");
+        if (items.isEmpty) {
+          return const Center(
+            child: KuduIllustratedState(
+              illustration: AppUiImage.illoBag,
+              title: "Order unavailable",
+              message: "We couldn't load this order. Pull to refresh or try again later.",
+            ),
+          );
+        }
+        return ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+          children: [
+            // ── Hero ───────────────────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: KuduColors.navy,
+                borderRadius: KuduRadii.circular(KuduRadii.xl),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        KuduEyebrowLabel(
+                          "Placed ${formatDate(placed, [d, ' ', M, ' ', yyyy])}",
+                          color: KuduColors.primaryLight,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "$currency${totalPrice()}",
+                          style: KuduTypography.displayMedium
+                              .copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          items.length == 1 ? "1 item" : "${items.length} items",
+                          style: KuduTypography.bodySmall
+                              .copyWith(color: KuduColors.textOnDarkMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  KuduStatusPill(isCancelled()
+                      ? "cancelled"
+                      : (first?.status ?? "pending")),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
-              var items = item?.data ?? <OrderDetail>[];
-              return SingleChildScrollView(
+            // ── Tracker ────────────────────────────────────────────
+            _Panel(
+              title: "Delivery progress",
+              child: isCancelled()
+                  ? Row(
+                      children: [
+                        const Icon(Icons.cancel_outlined,
+                            color: KuduColors.danger),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text("This order was cancelled.",
+                              style: KuduTypography.titleMedium
+                                  .copyWith(color: KuduColors.danger)),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        _TrackStep(
+                          icon: Icons.receipt_long_rounded,
+                          title: "Order placed",
+                          caption: "We've received your order",
+                          done: isPendingLineActive(),
+                          next: isProcessingLineActive(),
+                        ),
+                        _TrackStep(
+                          icon: Icons.inventory_2_outlined,
+                          title: "Processing",
+                          caption: "The seller is preparing your items",
+                          done: isProcessingLineActive(),
+                          next: isShippedLineActive(),
+                        ),
+                        _TrackStep(
+                          icon: Icons.local_shipping_outlined,
+                          title: "Shipped",
+                          caption: "On its way to you",
+                          done: isShippedLineActive(),
+                          next: isDeliveredLineActive(),
+                        ),
+                        _TrackStep(
+                          icon: Icons.home_rounded,
+                          title: "Delivered",
+                          caption: "Enjoy your purchase",
+                          done: isDeliveredLineActive(),
+                          isLast: true,
+                        ),
+                      ],
+                    ),
+            ),
+
+            if (isShipped() && !isDelivered()) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: KuduColors.successSoft,
+                  borderRadius: KuduRadii.circular(KuduRadii.lg),
+                  border: Border.all(
+                      color: KuduColors.success.withValues(alpha: 0.3)),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    15.height,
-                    Container(
-                      constraints: BoxConstraints(
-                        maxHeight: context.height * 0.5,
-                      ),
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 5,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            items.length == 1 ? "1 Items" : "${items.length} Items",
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: AppUiColor.iconBlack,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_month,
-                                color: AppUiColor.primary,
-                                size: 18,
-                              ),
-                              1.width,
-                              Text(
-                                "Placed On : ${formatDate((DateTime.tryParse(item?.data?.firstOrNull?.createdAt ?? "")?.toLocal() ?? DateTime.now()), [dd, '/', mm, '/', yyyy])}",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  color: AppUiColor.iconBlack,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            "Total Price: $currency${totalPrice()}",
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black,
-                              fontFamily: "Roboto",
-                            ),
-                          ),
-                          const Divider(),
-                          const Text(
-                            "Items In This Order:",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black,
-                            ),
-                          ),
-                          Flexible(
-                            child: ListView.builder(
-                              itemCount: items.length,
-                              shrinkWrap: true,
-                              itemBuilder: (_,index){
-                                var i = items[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: 8,
-                                    left: 1,
-                                    top: 1
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      AppImage(
-                                        imgUrl: i.product?.imageUrl ?? i.product?.additionalImages?.firstOrNull ?? "",
-                                        fit: BoxFit.cover,
-                                        borderColor: Colors.grey,
-                                      ),
-                                      10.width,
-                                      Expanded(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              i.product?.name ?? "",
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w500,
-                                                color: Colors.black,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            5.height,
-                                            Text(
-                                              "Qty : ${i.quantity}",
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w400,
-                                                color: AppUiColor.iconBlack,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            5.height,
-                                            Text(
-                                              "Price : $currency${i.price}",
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w400,
-                                                color: AppUiColor.iconBlack,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            5.height,
-                                            Row(
-                                              children: [
-                                                const Text(
-                                                  "Delivery Status:",
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w400,
-                                                    color: AppUiColor.iconBlack,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                                5.width,
-                                                Text(
-                                                  i.status?.capitalizeFirst ?? "Pending",
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppUiColor.primary,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
+                    Row(
+                      children: [
+                        const Icon(Icons.shield_rounded,
+                            size: 20, color: KuduColors.success),
+                        const SizedBox(width: 8),
+                        Text("Escrow buyer protection",
+                            style: KuduTypography.titleMedium
+                                .copyWith(color: KuduColors.success)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Your payment is held safely. Once your item arrives and you've inspected it, confirm delivery to release payment to the seller.",
+                      style: KuduTypography.bodySmall
+                          .copyWith(color: KuduColors.textSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    KuduButton(
+                      label: "Confirm delivery",
+                      variant: KuduButtonVariant.success,
+                      size: KuduButtonSize.md,
+                      leadingIcon: Icons.check_circle_outline_rounded,
+                      onPressed: _showConfirmDeliveryDialog,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            if (!isDelivered() && !isCancelled()) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: KuduButton(
+                      label: "Cancel order",
+                      variant: KuduButtonVariant.outline,
+                      size: KuduButtonSize.md,
+                      onPressed: () async {
+                        final ok = await KuduModal.showConfirm(
+                          context: context,
+                          title: "Cancel this order?",
+                          description:
+                              "The seller will be notified and any payment held in escrow will be returned.",
+                          confirmLabel: "Cancel order",
+                          cancelLabel: "Keep order",
+                          isDanger: true,
+                        );
+                        if (ok) await cancelOrder();
+                      },
+                    ),
+                  ),
+                  if (isSeller) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: KuduButton(
+                        label: "Advance status",
+                        variant: KuduButtonVariant.dark,
+                        size: KuduButtonSize.md,
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        onPressed: () async {
+                          final ok = await KuduModal.showConfirm(
+                            context: context,
+                            title: "Move to the next status?",
+                            description:
+                                "The buyer will see the updated delivery progress.",
+                            confirmLabel: "Move on",
+                          );
+                          if (ok) await moveOrderToNextStatus();
+                        },
                       ),
                     ),
-                    15.height,
-                    Container(
-                      constraints: BoxConstraints(
-                        maxHeight: context.height * 0.5,
+                  ],
+                ],
+              ),
+            ],
+
+            // ── Items ──────────────────────────────────────────────
+            const SizedBox(height: 16),
+            _Panel(
+              title: "Items in this order",
+              child: Column(
+                children: [
+                  for (var k = 0; k < items.length; k++) ...[
+                    if (k > 0)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child:
+                            Divider(height: 1, color: KuduColors.borderSubtle),
                       ),
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 5,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            "Track Order",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black,
-                            ),
-                          ),
-                          15.height,
-                          Padding(
-                            padding: const EdgeInsets.only(right: 18,left: 18),
-                            child: Row(
-                              children: [
-                                DotIndicator(isActive: isPendingLineActive()),
-                                Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: isProcessingLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                ),
-                                DotIndicator(isActive: isProcessingLineActive()),
-                                Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: isShippedLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                ),
-                                DotIndicator(isActive: isShippedLineActive()),
-                                Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: isDeliveredLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                ),
-                                DotIndicator(isActive: isDeliveredLineActive()),
-                              ],
-                            ),
-                          ),
-                          Row(
+                    Row(
+                      children: [
+                        AppImage(
+                          imgUrl: items[k].product?.imageUrl ??
+                              items[k].product?.additionalImages?.firstOrNull ??
+                              "",
+                          height: 64,
+                          width: 64,
+                          radius: 14,
+                          fit: BoxFit.cover,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  "Pending",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: isPendingLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                  textAlign: TextAlign.start,
-                                ),
+                              Text(
+                                items[k].product?.name ?? "",
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: KuduTypography.titleMedium,
                               ),
-                              Expanded(
-                                child: Text(
-                                  "Processing",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: isProcessingLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                  textAlign: TextAlign.start,
-                                ),
-                              ),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 10),
-                                  child: Text(
-                                    "Shipped",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w400,
-                                      color: isShippedLineActive() ? AppUiColor.primary : Colors.grey,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  "Delivered",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: isDeliveredLineActive() ? AppUiColor.primary : Colors.grey,
-                                  ),
-                                  textAlign: TextAlign.end,
-                                ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "${items[k].quantity} × $currency${items[k].price}",
+                                style: KuduTypography.bodySmall,
                               ),
                             ],
                           ),
-                          15.height,
-                          if(!isDelivered() && !isCancelled())...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SizedBox(
-                                    height: 40,
-                                    child: AppIconButton(
-                                      label: const Text(
-                                        'Cancel',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                      bgColor: Colors.red,
-                                      borderColor: Colors.red,
-                                      onPressed: () async {
-                                        bool cancel = false;
-                                        await showDialog(
-                                          context: context,
-                                          builder: (context) => AlertDialog(
-                                            title: const Text('Cancel Order'),
-                                            content: const Text(
-                                              'Are you sure you want to cancel this order?',
-                                            ),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.pop(context),
-                                                child: const Text('No'),
-                                              ),
-                                              TextButton(
-                                                onPressed: () async {
-                                                  Navigator.pop(context);
-                                                  cancel = true;
-                                                },
-                                                child: const Text('Yes'),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                        if(cancel){
-                                          await cancelOrder();
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                ),
-                                if (provider.accountType == 'Vendor' && item?.data?.firstOrNull?.vendorId == provider.userData?.id)...[
-                                  10.width,
-                                  Expanded(
-                                    child: SizedBox(
-                                      height: 40,
-                                      child: AppIconButton(
-                                        label: const Text(
-                                          'Next',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w400,
-                                          ),
-                                        ),
-                                        bgColor: Colors.black,
-                                        borderColor: Colors.black,
-                                        onPressed: () async {
-                                          bool next = false;
-                                          await showDialog(
-                                            context: context,
-                                            builder: (context) => AlertDialog(
-                                              title: const Text('Move Order To Next Status'),
-                                              content: const Text(
-                                                'Are you sure you want to move this order to the next status?',
-                                              ),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () => Navigator.pop(context),
-                                                  child: const Text('No'),
-                                                ),
-                                                TextButton(
-                                                  onPressed: () async {
-                                                    Navigator.pop(context);
-                                                    next = true;
-                                                  },
-                                                  child: const Text('Yes'),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                          if(next){
-                                            await moveOrderToNextStatus();
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
+                        ),
+                        KuduStatusPill(items[k].status ?? "pending"),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            if (reviews.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _Panel(
+                title: "Your review",
+                child: Column(
+                  children: [
+                    for (final r in reviews)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppImage(
+                              imgUrl: "",
+                              radius: 360,
+                              height: 36,
+                              width: 36,
+                              usePlaceHolder: true,
+                              useTextPlaceholder: true,
+                              placeHolderColor: Colors.white,
+                              contactName:
+                                  "${r.user?.firstName ?? ""} ${r.user?.lastName ?? ""}"
+                                      .trim(),
                             ),
-                          ],
-                          if (isShipped() && !isDelivered()) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0FDF4),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFBBF7D0)),
-                              ),
+                            const SizedBox(width: 10),
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: const [
-                                      Icon(Icons.shield_outlined, size: 18, color: Color(0xFF16A34A)),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        "Escrow Buyer Protection",
-                                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
-                                      ),
-                                    ],
+                                  Text(
+                                    "${r.user?.firstName ?? ""} ${r.user?.lastName ?? ""}"
+                                        .trim(),
+                                    style: KuduTypography.titleMedium,
                                   ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    "Your payment is held safely in escrow. Once your item arrives and you inspect it, tap confirm below to release payment to the seller.",
-                                    style: TextStyle(fontSize: 12, color: Colors.black87, height: 1.3),
-                                  ),
-                                  const SizedBox(height: 10),
                                   SizedBox(
-                                    width: double.infinity,
-                                    height: 38,
-                                    child: ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF16A34A),
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                      icon: const Icon(Icons.check_circle_outline, size: 16),
-                                      label: const Text(
-                                        "Confirm Delivered & Release Escrow",
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                      ),
-                                      onPressed: _showConfirmDeliveryDialog,
+                                    height: 18,
+                                    child: FittedBox(
+                                      alignment: Alignment.centerLeft,
+                                      child: StarSelector(
+                                          initialValue: r.rating ?? 0),
                                     ),
                                   ),
+                                  if ((r.comment ?? "").trim().isNotEmpty)
+                                    Text(r.comment!,
+                                        style: KuduTypography.bodyMedium),
                                 ],
                               ),
                             ),
                           ],
-                          if(isCancelled())...[
-                            const SizedBox(
-                              width: double.infinity,
-                              child: Text(
-                                "Order Cancelled",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.red,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ]
-                        ],
-                      ),
-                    ),
-                    if(reviews.isNotEmpty)...[
-                      15.height,
-                      Container(
-                        constraints: BoxConstraints(
-                          maxHeight: context.height * 0.5,
-                        ),
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              "Product Review",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black,
-                              ),
-                            ),
-                            15.height,
-                            Flexible(
-                              child: ListView.builder(
-                                itemCount: reviews.length,
-                                shrinkWrap: true,
-                                itemBuilder: (_,index){
-                                  var i = reviews[index];
-                                  return Padding(
-                                    padding: const EdgeInsets.only(
-                                        bottom: 8,
-                                        left: 1,
-                                        top: 1
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        AppImage(
-                                          imgUrl: "",
-                                          fit: BoxFit.cover,
-                                          borderColor: Colors.grey,
-                                          radius: 360,
-                                          height: 35,
-                                          width: 35,
-                                          usePlaceHolder: true,
-                                          useTextPlaceholder: true,
-                                          placeHolderColor: Colors.white,
-                                          contactName: "${i.user?.firstName ?? ""} ${i.user?.lastName ?? ""}".trim(),
-                                        ),
-                                        10.width,
-                                        Expanded(
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Padding(
-                                                padding: const EdgeInsets.only(left: 3),
-                                                child: Text(
-                                                  "${i.user?.firstName ?? ""} ${i.user?.lastName ?? ""}".trim(),
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Colors.black,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              5.height,
-                                              if((i.comment ?? "").trim().isNotEmpty)...[
-                                                Padding(
-                                                  padding: const EdgeInsets.only(left: 3),
-                                                  child: Text(
-                                                    i.comment ?? "",
-                                                    style: const TextStyle(
-                                                      fontSize: 14,
-                                                      fontWeight: FontWeight.w400,
-                                                      color: AppUiColor.iconBlack,
-                                                    ),
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ],
-                                              5.height,
-                                              SizedBox(
-                                                height: 20,
-                                                child: FittedBox(
-                                                  child: StarSelector(
-                                                    initialValue: i.rating ?? 0,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
                         ),
                       ),
-                    ],
-                    if(isDelivered() && (item?.data?.firstOrNull?.vendorId != provider.userData?.id))...[
-                      15.height,
-                      Container(
-                        constraints: BoxConstraints(
-                          maxHeight: context.height * 0.5,
-                        ),
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              "Leave A Review",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black,
-                              ),
-                            ),
-                            15.height,
-                            StarSelector(
-                              initialValue: starCount,
-                              onSelected: (num value) {
-                                setState(() {
-                                  starCount = value;
-                                });
-                              },
-                            ),
-                            15.height,
-                            CustomOutlinedTextField(
-                              label: "Your Review",
-                              maxLines: 10,
-                              validator: InputValidator.validateValidInput,
-                              hint: "Enter your review",
-                              controller: reviewController,
-                            ),
-                            15.height,
-                            ElevatedButton(
-                              onPressed: () async {
-                                var provider = Provider.of<HomeViewModel>(context, listen: false);
-                                var response = await provider.createReview(
-                                  context: context,
-                                  productId: items.firstOrNull?.product?.id ?? "",
-                                  rating: starCount,
-                                  orderId: items.firstOrNull?.orderId ?? "",
-                                  comment: reviewController.text,
-                                );
-                                if(response){
-                                  reviewController.clear();
-                                  if(mounted){
-                                    setState(() {
-                                      starCount = 4;
-                                    });
-                                  }
-                                  getReviews();
-                                }
-                              },
-                              style: ButtonStyle(
-                                shape: MaterialStateProperty.resolveWith<RoundedRectangleBorder>(
-                                      (_) => RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
-                                ),
-                              ),
-                              child: const Text("Submit Review"),
-                            ),
-                            5.height,
-                          ],
-                        ),
-                      ),
-                    ],
-                    20.height,
                   ],
                 ),
-              );
-            },
+              ),
+            ],
+
+            if (isDelivered() && !isSeller && first?.vendorId != provider.userData?.id) ...[
+              const SizedBox(height: 16),
+              _Panel(
+                title: "How was it?",
+                subtitle: "Your review helps other buyers shop with confidence.",
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StarSelector(
+                      initialValue: starCount,
+                      onSelected: (num value) =>
+                          setState(() => starCount = value),
+                    ),
+                    const SizedBox(height: 12),
+                    KuduTextField(
+                      controller: reviewController,
+                      hint: "What did you like or dislike?",
+                      maxLines: 4,
+                    ),
+                    const SizedBox(height: 14),
+                    KuduButton(
+                      label: "Submit review",
+                      onPressed: () async {
+                        var provider =
+                            Provider.of<HomeViewModel>(context, listen: false);
+                        var response = await provider.createReview(
+                          context: context,
+                          productId: items.firstOrNull?.product?.id ?? "",
+                          rating: starCount,
+                          orderId: items.firstOrNull?.orderId ?? "",
+                          comment: reviewController.text,
+                        );
+                        if (response) {
+                          reviewController.clear();
+                          if (mounted) setState(() => starCount = 4);
+                          getReviews();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      }),
+    );
+  }
+}
+
+/// White section panel used throughout order details.
+class _Panel extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  const _Panel({required this.title, required this.child, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: KuduColors.surface,
+        borderRadius: KuduRadii.circular(KuduRadii.lg),
+        border: Border.all(color: KuduColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: KuduTypography.titleLarge),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(subtitle!, style: KuduTypography.bodySmall),
+          ],
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of the vertical delivery tracker.
+class _TrackStep extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String caption;
+  final bool done;
+  final bool next;
+  final bool isLast;
+
+  const _TrackStep({
+    required this.icon,
+    required this.title,
+    required this.caption,
+    required this.done,
+    this.next = false,
+    this.isLast = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: done ? KuduColors.primary : KuduColors.surfaceMuted,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  done ? Icons.check_rounded : icon,
+                  size: 17,
+                  color: done ? Colors.white : KuduColors.textLight,
+                ),
+              ),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: next ? KuduColors.primary : KuduColors.border,
+                  ),
+                ),
+            ],
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 6, bottom: isLast ? 0 : 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: KuduTypography.titleMedium.copyWith(
+                      color: done ? KuduColors.ink : KuduColors.muted,
+                    ),
+                  ),
+                  Text(caption, style: KuduTypography.bodySmall),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1007,8 +797,8 @@ class StarSelector extends StatelessWidget {
                 i <= initialValue
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                color: AppUiColor.primary,
-                size: 40,
+                color: i <= initialValue ? KuduColors.warning : KuduColors.border,
+                size: 38,
               ),
             ),
         ],
@@ -1027,7 +817,7 @@ class DotIndicator extends StatelessWidget {
       width: 10,
       height: 10,
       decoration: BoxDecoration(
-        color: isActive ? AppUiColor.primary : Colors.grey,
+        color: isActive ? AppUiColor.primary : KuduColors.muted,
         shape: BoxShape.circle,
       ),
     );

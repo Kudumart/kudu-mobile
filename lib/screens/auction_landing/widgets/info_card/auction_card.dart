@@ -12,13 +12,13 @@ class _AuctionInfoCard extends StatelessWidget {
       builder: (context) {
         if(isLoading){
           return Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
+            baseColor: KuduColors.border,
+            highlightColor: KuduColors.surfaceMuted,
             child: Container(
               //width:  _widthPerProductCard(context),
               height: context.height * 0.3,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: KuduColors.border,
                 borderRadius: BorderRadius.circular(11.0),
               ),
             ),
@@ -26,10 +26,11 @@ class _AuctionInfoCard extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-              border: Border.all(color: AppUiColor.borderline),
-              borderRadius: BorderRadius.circular(5)),
+              color: KuduColors.surface,
+              border: Border.all(color: KuduColors.borderSubtle),
+              borderRadius: KuduRadii.circular(KuduRadii.lg)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -48,7 +49,7 @@ class _AuctionInfoCard extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF5F5F5F))),
+                      color: KuduColors.muted)),
               const SizedBox(height: 5),
               _StoreName("",store: product.store),
               const SizedBox(height: 5),
@@ -58,13 +59,13 @@ class _AuctionInfoCard extends StatelessWidget {
               RichText(
                   text: TextSpan(
                       text: "Current Bid: ",
-                      style: const TextStyle(fontSize: 12, color: Colors.black),
+                      style: const TextStyle(fontSize: 12, color: KuduColors.ink),
                       children: [
                     TextSpan(
                         style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Colors.green),
+                            color: KuduColors.success),
                         text: formatPrice())
                   ])),
               const SizedBox(height: 7),

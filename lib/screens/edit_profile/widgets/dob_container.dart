@@ -19,76 +19,85 @@ class _DoBViewState extends State<_DoBView> {
     selectedDate = widget.date;
   }
 
-  String _formatDate(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return "Date of Birth";
-
-    try {
-      final DateTime parsedDate = DateTime.parse(dateStr);
-      return DateFormat('dd-MM-yyyy').format(parsedDate);
-    } catch (e) {
-      return dateStr;
-    }
+  @override
+  void didUpdateWidget(covariant _DoBView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.date != widget.date) selectedDate = widget.date;
   }
 
   Future<void> _showDatePicker(BuildContext context) async {
+    final current = _parseDob(selectedDate);
+    final now = DateTime.now();
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: current != null && current.isBefore(now)
+          ? current
+          : DateTime(now.year - 18, now.month, now.day),
       firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppUiColor.primary,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
+      lastDate: now,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      helpText: "Date of birth",
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: KuduColors.primary,
+            onPrimary: Colors.white,
+            onSurface: KuduColors.ink,
+            surface: KuduColors.surface,
           ),
-          child: child!,
-        );
-      },
+        ),
+        child: child!,
+      ),
     );
-
     if (picked != null) {
-      setState(() {
-        selectedDate = picked.toIso8601String();
-      });
-      if (widget.onDateSelected != null) {
-        widget.onDateSelected!(selectedDate!);
-      }
+      setState(() => selectedDate = picked.toIso8601String());
+      widget.onDateSelected?.call(selectedDate!);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _showDatePicker(context),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE5E5E5)),
-          borderRadius: BorderRadius.circular(5),
+    final dob = _parseDob(selectedDate);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Date of birth",
+          style: KuduTypography.labelMedium.copyWith(
+            fontWeight: FontWeight.w700,
+            color: KuduColors.ink,
+          ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              _formatDate(selectedDate),
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppUiColor.primary,
-              ),
+        const SizedBox(height: KuduSpacing.sm),
+        KuduPressable(
+          onTap: () => _showDatePicker(context),
+          pressedScale: 0.98,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: BoxDecoration(
+              color: KuduColors.surfaceMuted,
+              borderRadius: KuduRadii.circular(KuduRadii.xxl),
             ),
-            const Icon(
-              CupertinoIcons.calendar,
-              color: Colors.black,
-              size: 18,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    dob == null
+                        ? "Select your date of birth"
+                        : DateFormat('d MMMM yyyy').format(dob),
+                    style: KuduTypography.bodyLarge.copyWith(
+                      fontSize: 14.5,
+                      color: dob == null ? KuduColors.muted : KuduColors.ink,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.calendar_month_outlined,
+                    size: 20, color: KuduColors.muted),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

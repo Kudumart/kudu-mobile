@@ -17,7 +17,7 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
       decoration: BoxDecoration(
           border: Border.all(color: AppUiColor.buttonFillGrey200),
           color: AppUiColor.grey50,
-          borderRadius: BorderRadius.circular(11)),
+          borderRadius: KuduRadii.circular(KuduRadii.lg)),
       child: Column(
         children: [
           // USSD or Bank Transfer Option
@@ -70,7 +70,7 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
                   ),
                   Icon(
                     Icons.add_circle_outline,
-                    color: Colors.black,
+                    color: KuduColors.ink,
                     size: 20,
                   ),
                 ],
@@ -113,11 +113,11 @@ class _PaymentMethodButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: KuduRadii.circular(KuduRadii.lg),
                 border: Border.all(
                     color: name == groupSelectedValue
                         ? AppUiColor.primary
-                        : const Color(0xFF939393))),
+                        : KuduColors.muted)),
             child: Row(
               children: [
                 Text(name,

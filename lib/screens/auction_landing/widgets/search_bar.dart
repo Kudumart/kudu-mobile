@@ -80,7 +80,7 @@ class _SearchBar extends StatelessWidget {
         fillColor: AppUiColor.ghostWhite,
         hintText: 'Search products, brands, etc...',
         hintStyle: const TextStyle(
-            color: Colors.grey, fontWeight: FontWeight.w400, fontSize: 14),
+            color: KuduColors.muted, fontWeight: FontWeight.w400, fontSize: 14),
         prefixIcon: Padding(
           padding: const EdgeInsets.all(12),
           child: SvgPicture.asset(

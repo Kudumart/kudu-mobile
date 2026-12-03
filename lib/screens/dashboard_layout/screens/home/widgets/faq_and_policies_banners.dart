@@ -5,37 +5,44 @@ class _FaqBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return KuduPressable(
       onTap: () => const FAQScreenRoute().push(context),
       child: Container(
-          height: 100,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(10),
-          constraints: const BoxConstraints(
-            minWidth: 150,
-          ),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFDEC1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Column(
-            children: [
-              Image.asset(AppUiImage.faq2, width: 66, height: 49, fit: BoxFit.contain),
-              const Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    "Frequently Asked Questions",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black),
-                  ),
-                ),
-              )
-            ],
-          )),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: KuduColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: KuduColors.borderSubtle),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 40,
+              width: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: KuduColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.support_agent_rounded,
+                size: 21,
+                color: KuduColors.primary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text("Help & FAQs", style: KuduTypography.titleMedium),
+            const SizedBox(height: 3),
+            Text(
+              "Quick answers & support",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KuduTypography.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -45,31 +52,44 @@ class _PoliciesBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return KuduPressable(
       onTap: () => const PrivacyPolicyScreenRoute().push(context),
       child: Container(
-          height: 100,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(10),
-          constraints: const BoxConstraints(minWidth: 150),
-          decoration: BoxDecoration(
-            color: const Color(0xFF9DA0C1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Column(
-            children: [
-              Image.asset(AppUiImage.docPolicy,
-                  width: 66, height: 49, fit: BoxFit.contain),
-              const Text(
-                "Our Policies",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.white),
-              )
-            ],
-          )),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: KuduColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: KuduColors.borderSubtle),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 40,
+              width: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: KuduColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.verified_user_outlined,
+                size: 21,
+                color: KuduColors.primary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text("Buyer Protection", style: KuduTypography.titleMedium),
+            const SizedBox(height: 3),
+            Text(
+              "Returns, privacy & terms",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KuduTypography.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

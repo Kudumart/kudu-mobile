@@ -7,11 +7,7 @@ class _CartButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        Navigator.of(context,rootNavigator: true).push(
-          MaterialPageRoute(
-            builder: (context) => const CartMainScreen(),
-          ),
-        );
+        KuduNav.push(context, const CartMainScreen());
       },
       child: Container(
         alignment: Alignment.center,

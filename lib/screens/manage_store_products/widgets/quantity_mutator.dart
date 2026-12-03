@@ -42,7 +42,7 @@ class _QuantityMutatorState extends State<_QuantityMutator> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                   border: Border.all(color: AppUiColor.borderline),
-                  borderRadius: BorderRadius.circular(5)),
+                  borderRadius: KuduRadii.circular(KuduRadii.lg)),
               child: const Icon(
                 Icons.remove,
                 size: 18,
@@ -71,7 +71,7 @@ class _QuantityMutatorState extends State<_QuantityMutator> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                   border: Border.all(color: AppUiColor.borderline),
-                  borderRadius: BorderRadius.circular(5)),
+                  borderRadius: KuduRadii.circular(KuduRadii.lg)),
               child: const Icon(
                 Icons.add,
                 size: 18,

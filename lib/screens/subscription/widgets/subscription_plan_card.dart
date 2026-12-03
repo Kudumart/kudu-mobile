@@ -17,9 +17,9 @@ class SubscriptionPlanCard extends StatelessWidget {
           border: Border.all(
             color: subscription.isActiveForVendor!
                 ? AppUiColor.primary
-                : const Color(0xFFF6F6F6),
+                : KuduColors.surfaceMuted,
           ),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: KuduRadii.circular(KuduRadii.lg),
           color: Colors.white,
         ),
         child: Column(
@@ -63,7 +63,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                 "\$ ${double.parse(subscription.originalPrice!).toStringAsFixed(2)}",
                 style: const TextStyle(
                     fontSize: 15,
-                    color: Colors.grey,
+                    color: KuduColors.muted,
                     decoration: TextDecoration.lineThrough),
               ),
             Text(
@@ -119,7 +119,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: subscription.isActiveForVendor!
-                      ? Colors.grey[300]
+                      ? KuduColors.border
                       : AppUiColor.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(7),
@@ -145,7 +145,7 @@ class SubscriptionPlanCard extends StatelessWidget {
         children: [
           const Icon(
             CupertinoIcons.check_mark_circled,
-            color: Colors.black,
+            color: KuduColors.ink,
             size: 14,
           ),
           const SizedBox(width: 8),

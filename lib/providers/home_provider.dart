@@ -20,8 +20,6 @@ import 'package:kudu/services/country_service.dart';
 import 'package:kudu/services/payment_key_service.dart';
 import 'package:kudu/services/store_service.dart';
 import 'package:kudu/models/user.dart';
-import 'package:kudu/providers/auth_viewmodel.dart';
-import 'package:provider/provider.dart';
 import 'package:pay_with_paystack/model/payment_data.dart' as paystackData;
 import 'package:pay_with_paystack/pay_with_paystack.dart' as paystack;
 import 'package:stacked/stacked.dart';
@@ -210,7 +208,7 @@ class HomeViewModel extends ChangeNotifier {
 
       //success
       if (response.statusCode == 200) {
-        const MyStoreScreenRoute().pushReplacement(context);
+        const MyStoreScreenRoute().go(context);
 
         AppUiOverlay.dismissLoadingIndicator();
         AppUiOverlay().showSuccessSnackbarMessage(
@@ -1850,6 +1848,95 @@ class HomeViewModel extends ChangeNotifier {
     if (mode == 'bnpl_only') return "Buy Now, Pay Later • From $minDeposit% down";
     if (mode == 'hybrid') return "Pay in installments • From $minDeposit% down";
     return "Pay in installments with Layaway • Reserve from $minDeposit% down";
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pay on Delivery (mirrors Kudumart_next checkout)
+  // ---------------------------------------------------------------------------
+
+  /// Public POD rules: enabled, maxOrderAmount, allowedStates,
+  /// excludeDropship, podFee, note.
+  Future<Map<String, dynamic>?> fetchPodSettings() async {
+    try {
+      final response = await http.get(
+        Uri.parse("${ApiEndpoint.baseUrl}/api/pod-settings"),
+        headers: {"Accept": "application/json"},
+      );
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        final data = json is Map ? (json['data'] ?? json) : null;
+        if (data is Map) return Map<String, dynamic>.from(data);
+      }
+    } catch (e) {
+      debugPrint("fetchPodSettings error: $e");
+    }
+    return null;
+  }
+
+  /// Product charge bands used to compute "product charges" on a Naira cart.
+  Future<List<Map<String, dynamic>>> fetchCartCharges() async {
+    try {
+      final response = await http.get(
+        Uri.parse("${ApiEndpoint.baseUrl}/api/user/cart/charges"),
+        headers: {"Accept": "application/json", "Authorization": token},
+      );
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        final data = json is Map ? json['data'] : json;
+        if (data is List) {
+          return data
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint("fetchCartCharges error: $e");
+    }
+    return [];
+  }
+
+  /// Places a Pay on Delivery order for the whole cart. The server validates
+  /// eligibility (currency, dropship, state, cap) and clears the cart.
+  Future<bool> placePayOnDeliveryOrder({
+    required BuildContext context,
+    required String shippingAddress,
+    required bool isPickup,
+    required double deliveryFee,
+    required double productCharges,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse("${ApiEndpoint.baseUrl}/api/user/checkout/pay-on-delivery"),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": token,
+        },
+        body: jsonEncode({
+          "shippingAddress": shippingAddress,
+          "deliveryOption": isPickup ? "store" : "customer",
+          "deliveryFee": isPickup ? 0 : deliveryFee,
+          "productCharges": productCharges,
+        }),
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
+      final message = jsonDecode(response.body)["message"];
+      if (context.mounted) {
+        AppUiOverlay().showErrorSnackbarMessage(context,
+            message: message?.toString() ??
+                "Couldn't place your Pay on Delivery order. Please try again.");
+      }
+    } catch (e) {
+      debugPrint("placePayOnDeliveryOrder error: $e");
+      if (context.mounted) {
+        AppUiOverlay().showErrorSnackbarMessage(context,
+            message: "Couldn't place your Pay on Delivery order. Please try again.");
+      }
+    }
+    return false;
   }
 
   Future<Map<String, dynamic>?> fetchInstallmentConfig() async {

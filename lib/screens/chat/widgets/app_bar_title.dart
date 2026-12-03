@@ -13,28 +13,49 @@ class _AppBarTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        UserCircleAvatar(counterpartAvatarUrl ?? "",
-            circleRadius: 20, imageSize: const Size(40, 40)),
+        Container(
+          padding: const EdgeInsets.all(2),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: KuduColors.primarySoft,
+          ),
+          child: UserCircleAvatar(counterpartAvatarUrl ?? "",
+              circleRadius: 19, imageSize: const Size(38, 38)),
+        ),
         const SizedBox(width: 10),
         Expanded(
-            child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(productName,
-                maxLines: 2,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                counterpartName.isEmpty ? "Seller" : counterpartName,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black)),
-            const SizedBox(height: 5),
-            Text(
-              counterpartName,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 12, color: AppUiColor.iconBlack),
-            ),
-          ],
-        )),
+                style: KuduTypography.titleLarge.copyWith(fontSize: 15),
+              ),
+              if (productName.isNotEmpty)
+                Row(
+                  children: [
+                    const Icon(Icons.sell_outlined,
+                        size: 12, color: KuduColors.primaryDark),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        productName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KuduTypography.labelMedium.copyWith(
+                          fontSize: 11.5,
+                          color: KuduColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

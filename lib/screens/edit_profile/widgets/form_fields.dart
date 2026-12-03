@@ -20,7 +20,8 @@ class _FormFieldsState extends State<_FormFields> {
   String _selectedState = '';
   String _selectedCity = '';
   String? _selectedDate;
-  String _selectedGender = 'Male';
+  String _selectedGender = '';
+  bool _saving = false;
 
   @override
   void initState() {
@@ -32,8 +33,8 @@ class _FormFieldsState extends State<_FormFields> {
       _lastNameController.text = _userProfile.lastName!;
       _emailController.text = _userProfile.email!;
       _phoneNumberController.text = _userProfile.phoneNumber!;
-      _selectedDate = _userProfile.dateOfBirth;
-      _selectedGender = _userProfile.gender ?? 'Male';
+      _selectedDate = _parseDob(_userProfile.dateOfBirth)?.toIso8601String();
+      _selectedGender = _userProfile.gender ?? '';
     }
     if (_userProfile.location != null) {
       try {
@@ -49,19 +50,31 @@ class _FormFieldsState extends State<_FormFields> {
   }
 
   void _handleDateSelection(String date) {
-    setState(() {
-      _selectedDate = date;
-    });
+    setState(() => _selectedDate = date);
   }
 
-  String _formatDate(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return "Not selected";
+  /// API/web format for dateOfBirth.
+  String? _apiDate(String? iso) {
+    final d = _parseDob(iso);
+    return d == null ? null : DateFormat('yyyy-MM-dd').format(d);
+  }
 
+  Future<void> _save() async {
+    if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
     try {
-      final DateTime parsedDate = DateTime.parse(dateStr);
-      return DateFormat('dd-MM-yyyy').format(parsedDate);
-    } catch (e) {
-      return dateStr;
+      await Provider.of<ProfileViewModel>(context, listen: false).updateProfile(
+        context: context,
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        dateOfBirth: _apiDate(_selectedDate) ?? '',
+        gender: _selectedGender,
+        country: _selectedCountry,
+        state: _selectedState,
+        city: _selectedCity,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -70,52 +83,62 @@ class _FormFieldsState extends State<_FormFields> {
     return Form(
       key: _formKey,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Flexible(
-                flex: 1,
-                child: Column(
+          const _SectionLabel("Personal details"),
+          KuduCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _FieldTitle(name: "First Name"),
-                    const SizedBox(height: 5),
-                    _CustomTextFormField(
-                      hint: 'John',
-                      controller: _firstNameController,
+                    Expanded(
+                      child: KuduTextField(
+                        label: "First name",
+                        hint: "John",
+                        controller: _firstNameController,
+                        textInputAction: TextInputAction.next,
+                        validator: (v) => (v ?? '').trim().isEmpty
+                            ? "Required"
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: KuduTextField(
+                        label: "Last name",
+                        hint: "Doe",
+                        controller: _lastNameController,
+                        textInputAction: TextInputAction.done,
+                        validator: (v) => (v ?? '').trim().isEmpty
+                            ? "Required"
+                            : null,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _FieldTitle(name: "Last Name"),
-                    const SizedBox(height: 5),
-                    _CustomTextFormField(
-                      hint: 'Doe',
-                      controller: _lastNameController,
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                _DoBView(_selectedDate, onDateSelected: _handleDateSelection),
+                const SizedBox(height: 16),
+                Text(
+                  "Gender",
+                  style: KuduTypography.labelMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: KuduColors.ink,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: KuduSpacing.sm),
+                _GenderSelector(
+                  selectedGender: _selectedGender,
+                  onChanged: (value) => setState(() => _selectedGender = value),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 23),
-          const _FieldTitle(name: "Date of Birth"),
-          const SizedBox(height: 5),
-          // _DoBView(_userProfile.dateOfBirth),
-          _DoBView(
-            _selectedDate,
-            onDateSelected: _handleDateSelection,
-          ),
-          const SizedBox(height: 23),
-
-          // Custom styled location picker
+          const SizedBox(height: 22),
+          const _SectionLabel("Location"),
           _StyledLocationPicker(
             selectedCountry: _selectedCountry,
             selectedState: _selectedState,
@@ -125,101 +148,47 @@ class _FormFieldsState extends State<_FormFields> {
             onStateChanged: (value) => setState(() => _selectedState = value),
             onCityChanged: (value) => setState(() => _selectedCity = value),
           ),
-          const SizedBox(height: 23),
-          const _FieldTitle(name: "Gender"),
-          const SizedBox(height: 5),
-          _GenderSelector(
-            selectedGender: _selectedGender,
-            onChanged: (value) {
-              setState(() {
-                _selectedGender = value;
-              });
-            },
+          const SizedBox(height: 18),
+          KuduButton(
+            label: "Save changes",
+            leadingIcon: Icons.check_rounded,
+            isLoading: _saving,
+            onPressed: _save,
           ),
-
-          const SizedBox(height: 23),
-
-          ElevatedButton(
-            style: ButtonStyle(
-              minimumSize: WidgetStateProperty.resolveWith<Size>(
-                  (_) => const Size(double.infinity, 49)),
-              shape: WidgetStateProperty.resolveWith<OutlinedBorder>((_) =>
-                  RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(35))),
-            ),
-            onPressed: () {
-              if (_formKey.currentState!.validate()) {
-                Provider.of<ProfileViewModel>(context, listen: false)
-                    .updateProfile(
-                  context: context,
-                  firstName: _firstNameController.text,
-                  lastName: _lastNameController.text,
-                  dateOfBirth: _formatDate(_selectedDate),
-                  gender: _selectedGender,
-                  country: _selectedCountry,
-                  state: _selectedState,
-                  city: _selectedCity,
-                );
-                // print('Form Data:');
-                // print('First Name: ${_firstNameController.text}');
-                // print('Last Name: ${_lastNameController.text}');
-                // print('Date of Birth: ${_formatDate(_selectedDate)}');
-                // print('Country: $_selectedCountry');
-                // print('State: $_selectedState');
-                // print('City: $_selectedCity');
-                // print('Email: ${_emailController.text}');
-                // print('Phone: ${_phoneNumberController.text}');
-              }
-            },
-            child: const Text(
-              "Update",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-          const SizedBox(height: 23),
-          const Divider(),
-          const SizedBox(height: 23),
-          const _FieldTitle(name: "Email Address"),
-          const SizedBox(height: 5),
-          Row(
+          const SizedBox(height: 28),
+          const _SectionLabel("Sign-in & contact"),
+          KuduMenuGroup(
             children: [
-              Expanded(
-                child: _CustomTextFormField(
-                  hint: 'email',
-                  enabled: false,
-                  controller: _emailController,
+              KuduMenuTile(
+                icon: Icons.mail_outline_rounded,
+                title: "Email address",
+                subtitle: _emailController.text.isEmpty
+                    ? "Not set"
+                    : _emailController.text,
+                trailing: Text(
+                  "Change",
+                  style: KuduTypography.labelMedium.copyWith(
+                    color: KuduColors.primaryDark,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                onTap: () => const NewEmailScreenRoute().push(context),
               ),
-              IconButton(
-                onPressed: () {
-                  const NewEmailScreenRoute().push(context);
-                },
-                icon: const Icon(
-                  Icons.edit,
+              KuduMenuTile(
+                icon: Icons.phone_outlined,
+                title: "Phone number",
+                subtitle: (_userProfile.phoneNumber ?? '').isEmpty
+                    ? "Not set"
+                    : _userProfile.phoneNumber!,
+                trailing: Text(
+                  "Change",
+                  style: KuduTypography.labelMedium.copyWith(
+                    color: KuduColors.primaryDark,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              )
-            ],
-          ),
-          const SizedBox(height: 23),
-          const _FieldTitle(name: "Phone Number"),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Expanded(
-                child: IntlPhoneNumberField(
-                  enabled: false,
-                  initialCompletePhoneNumber: _userProfile.phoneNumber,
-                  onSaved: (input) {},
-                ),
+                onTap: () => const NewPhoneNumberRoute().push(context),
               ),
-              IconButton(
-                onPressed: () {
-                  const NewPhoneNumberRoute().push(context);
-                },
-                icon: const Icon(
-                  Icons.edit,
-                ),
-              )
             ],
           ),
         ],
@@ -227,30 +196,38 @@ class _FormFieldsState extends State<_FormFields> {
     );
   }
 }
-// fetch() {
-//   // if(!isLoading){
-//   fullNameController.text = AppUtils().capitalize(
-//       '${Provider.of<ProfileProvider>(context, listen: false).firstName} ${Provider.of<ProfileProvider>(context, listen: false).lastName}');
-//   phoneNumberController.text =
-//       Provider.of<ProfileProvider>(context, listen: false).phoneNumber ?? '';
-//   userNameController.text = AppUtils().capitalize(
-//       '${Provider.of<ProfileProvider>(context, listen: false).userName}');
-//   emailController.text =
-//       Provider.of<ProfileProvider>(context, listen: false).email ?? '';
-//   // }
-// }
 
-class _FieldTitle extends StatelessWidget {
-  final String name;
-  const _FieldTitle({required this.name});
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      name,
-      style: const TextStyle(
-          fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black),
-    );
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 10),
+        child: Text(
+          text.toUpperCase(),
+          style: KuduTypography.eyebrow
+              .copyWith(color: KuduColors.muted, fontSize: 10.5),
+        ),
+      );
+}
+
+/// Accepts ISO (yyyy-MM-dd…), dd-MM-yyyy (older app saves) or an epoch in ms.
+DateTime? _parseDob(dynamic raw) {
+  if (raw == null) return null;
+  final str = raw.toString().trim();
+  if (str.isEmpty || str == 'null') return null;
+  final iso = DateTime.tryParse(str);
+  if (iso != null) return iso;
+  final asInt = int.tryParse(str);
+  if (asInt != null) {
+    return DateTime.fromMillisecondsSinceEpoch(
+        str.length <= 10 ? asInt * 1000 : asInt);
+  }
+  try {
+    return DateFormat('dd-MM-yyyy').parseStrict(str);
+  } catch (_) {
+    return null;
   }
 }
 
@@ -271,118 +248,106 @@ class _StyledLocationPicker extends StatelessWidget {
     required this.onCityChanged,
   });
 
-  void _showStatePickerDialog(BuildContext context) {
-    if (selectedCountry.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a country first')),
-      );
-      return;
-    }
-
-    final states = statesByCountry[selectedCountry] ?? [];
-
-    showDialog(
+  void _openList(
+    BuildContext context, {
+    required String title,
+    required List<String> items,
+    required String selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    KuduModal.showSheet(
       context: context,
-      builder: (BuildContext context) {
-        return _LocationPickerDialog(
-          title: 'Select State',
-          items: states,
-          selectedItem: selectedState,
-          onSelected: (state) {
-            onStateChanged(state);
-            onCityChanged(''); // Reset city when state changes
-            Navigator.pop(context);
-          },
-          searchHint: 'Search state',
-        );
-      },
-    );
-  }
-
-  void _showCityPickerDialog(BuildContext context) {
-    if (selectedState.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a state first')),
-      );
-      return;
-    }
-
-    final cities = citiesByState[selectedState]?['cities'] ?? [];
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return _LocationPickerDialog(
-          title: 'Select City',
-          items: cities,
-          selectedItem: selectedCity,
-          onSelected: (city) {
-            onCityChanged(city);
-            Navigator.pop(context);
-          },
-          searchHint: 'Search city',
-        );
-      },
+      title: title,
+      child: _LocationPickerDialog(
+        title: title,
+        items: items,
+        selectedItem: selected,
+        searchHint: "Search ${title.toLowerCase().replaceFirst('select ', '')}",
+        onSelected: (v) {
+          onSelected(v);
+          Navigator.of(context).pop();
+        },
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return KuduMenuGroup(
       children: [
-        const _FieldTitle(name: "Location"),
-        const SizedBox(height: 5),
-        Container(
-          decoration: BoxDecoration(
-            color: AppUiColor.buttonFillGrey200,
-            borderRadius: BorderRadius.circular(9.0),
-            border: Border.all(color: const Color(0xFFE5E5E5)),
-          ),
-          child: Column(
-            children: [
-              _LocationField(
-                title: "Country",
-                value: selectedCountry,
-                onTap: () {
-                  showCountryPicker(
-                    context: context,
-                    showPhoneCode: false,
-                    countryListTheme: CountryListThemeData(
-                      borderRadius: BorderRadius.circular(9.0),
-                      inputDecoration: InputDecoration(
-                        hintText: 'Search country',
-                        filled: true,
-                        fillColor: AppUiColor.buttonFillGrey200,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9.0),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFE5E5E5)),
-                        ),
-                      ),
-                    ),
-                    onSelect: (country) {
-                      onCountryChanged(country.name);
-                      onStateChanged(''); // Reset state when country changes
-                      onCityChanged(''); // Reset city when country changes
-                    },
-                  );
-                },
+        KuduMenuTile(
+          icon: Icons.public_rounded,
+          title: "Country",
+          subtitle: selectedCountry.isEmpty ? "Select country" : selectedCountry,
+          onTap: () {
+            showCountryPicker(
+              context: context,
+              showPhoneCode: false,
+              countryListTheme: CountryListThemeData(
+                borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(KuduRadii.xxl)),
+                bottomSheetHeight: MediaQuery.sizeOf(context).height * 0.75,
+                textStyle: KuduTypography.bodyLarge
+                    .copyWith(color: KuduColors.ink, fontSize: 14.5),
+                inputDecoration: InputDecoration(
+                  hintText: 'Search country',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  filled: true,
+                  fillColor: KuduColors.surfaceMuted,
+                  border: OutlineInputBorder(
+                    borderRadius: KuduRadii.circular(KuduRadii.pill),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
-              const Divider(height: 1),
-              _LocationField(
-                title: "State",
-                value: selectedState,
-                onTap: () => _showStatePickerDialog(context),
-              ),
-              const Divider(height: 1),
-              _LocationField(
-                title: "City",
-                value: selectedCity,
-                onTap: () => _showCityPickerDialog(context),
-              ),
-            ],
-          ),
+              onSelect: (country) {
+                onCountryChanged(country.name);
+                onStateChanged('');
+                onCityChanged('');
+              },
+            );
+          },
+        ),
+        KuduMenuTile(
+          icon: Icons.map_outlined,
+          title: "State",
+          subtitle: selectedState.isEmpty ? "Select state" : selectedState,
+          onTap: () {
+            if (selectedCountry.isEmpty) {
+              KuduToast.show(context, 'Select a country first',
+                  type: KuduToastType.warning);
+              return;
+            }
+            _openList(
+              context,
+              title: "Select state",
+              items: statesByCountry[selectedCountry] ?? [],
+              selected: selectedState,
+              onSelected: (v) {
+                onStateChanged(v);
+                onCityChanged('');
+              },
+            );
+          },
+        ),
+        KuduMenuTile(
+          icon: Icons.location_city_outlined,
+          title: "City",
+          subtitle: selectedCity.isEmpty ? "Select city" : selectedCity,
+          onTap: () {
+            if (selectedState.isEmpty) {
+              KuduToast.show(context, 'Select a state first',
+                  type: KuduToastType.warning);
+              return;
+            }
+            _openList(
+              context,
+              title: "Select city",
+              items: citiesByState[selectedState]?['cities'] ?? [],
+              selected: selectedCity,
+              onSelected: onCityChanged,
+            );
+          },
         ),
       ],
     );
@@ -429,55 +394,59 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9.0),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              widget.title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: widget.searchHint,
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(9.0),
-                ),
-              ),
-              onChanged: _filterItems,
-            ),
-            const SizedBox(height: 16),
-            Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.5,
-              ),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _filteredItems.length,
-                itemBuilder: (context, index) {
-                  final item = _filteredItems[index];
-                  return ListTile(
-                    title: Text(item),
-                    selected: item == widget.selectedItem,
-                    onTap: () => widget.onSelected(item),
-                  );
-                },
-              ),
-            ),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KuduSearchField(
+          controller: _searchController,
+          hint: widget.searchHint,
+          onChanged: _filterItems,
         ),
-      ),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+          ),
+          child: _filteredItems.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text("No matches", style: KuduTypography.bodySmall),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _filteredItems.length,
+                  itemBuilder: (context, index) {
+                    final item = _filteredItems[index];
+                    final selected = item == widget.selectedItem;
+                    return InkWell(
+                      onTap: () => widget.onSelected(item),
+                      borderRadius: KuduRadii.circular(KuduRadii.md),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 13),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item,
+                                style: KuduTypography.titleMedium.copyWith(
+                                  color: selected
+                                      ? KuduColors.primaryDark
+                                      : KuduColors.ink,
+                                ),
+                              ),
+                            ),
+                            if (selected)
+                              const Icon(Icons.check_rounded,
+                                  size: 20, color: KuduColors.primary),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 
@@ -485,78 +454,6 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-}
-
-class _LocationField extends StatelessWidget {
-  final String title;
-  final String value;
-  final VoidCallback onTap;
-
-  const _LocationField({
-    required this.title,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                value.isEmpty ? 'Select $title' : value,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: value.isEmpty ? Colors.grey : Colors.black,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: Colors.grey,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// Extension to make TextField styling consistent
-extension TextFieldStyling on TextField {
-  TextField styled() {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        constraints: const BoxConstraints(minHeight: 47, maxHeight: 67),
-        filled: true,
-        fillColor: AppUiColor.buttonFillGrey200,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9.0),
-          borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9.0),
-          borderSide: const BorderSide(color: Colors.blue),
-        ),
-      ),
-    );
   }
 }
 
@@ -571,345 +468,22 @@ class _GenderSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: AppUiColor.buttonFillGrey200,
-        borderRadius: BorderRadius.circular(9.0),
-        border: Border.all(color: const Color(0xFFE5E5E5)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: RadioListTile<String>(
-              title: const Text(
-                'Male',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              value: 'Male',
-              groupValue: selectedGender,
-              onChanged: (value) => onChanged(value!),
-              activeColor: AppUiColor.primary,
-              contentPadding: EdgeInsets.zero,
-            ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final g in const ['Male', 'Female', 'Other'])
+          KuduChip(
+            label: g,
+            selected: selectedGender == g,
+            icon: switch (g) {
+              'Male' => Icons.male_rounded,
+              'Female' => Icons.female_rounded,
+              _ => Icons.person_outline_rounded,
+            },
+            onTap: () => onChanged(g),
           ),
-          Expanded(
-            child: RadioListTile<String>(
-              title: const Text(
-                'Female',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              value: 'Female',
-              groupValue: selectedGender,
-              onChanged: (value) => onChanged(value!),
-              activeColor: AppUiColor.primary,
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
-          Expanded(
-            child: RadioListTile<String>(
-              title: const Text(
-                'Other',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              value: 'Other',
-              groupValue: selectedGender,
-              onChanged: (value) => onChanged(value!),
-              activeColor: AppUiColor.primary,
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
-
-
-// class _FormFields extends StatefulWidget {
-//   final UserData userProfile;
-//   const _FormFields(this.userProfile);
-
-//   @override
-//   State<_FormFields> createState() => _FormFieldsState();
-// }
-
-// class _FormFieldsState extends State<_FormFields> {
-//   late UserData _userProfile;
-
-//   final _formKey = GlobalKey<FormState>();
-//   final TextEditingController _firstNameController = TextEditingController();
-//   final TextEditingController _lastNameController = TextEditingController();
-//   final TextEditingController _emailController = TextEditingController();
-//   final TextEditingController _phoneNumberController = TextEditingController();
-//   String _selectedCountry = '';
-//   String _selectedState = '';
-//   String _selectedCity = '';
-//   String? _selectedDate;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _userProfile = widget.userProfile;
-
-//     if (_userProfile != null) {
-//       _firstNameController.text = _userProfile.firstName!;
-//       _lastNameController.text = _userProfile.lastName!;
-//       _emailController.text = _userProfile.email!;
-//       _phoneNumberController.text = _userProfile.phoneNumber!;
-//       _selectedDate = _userProfile.dateOfBirth;
-//     }
-//     //  if (_userProfile.country != null) {
-//     //   _selectedCountry = _userProfile.country!;
-//     //   _selectedState = _userProfile.state ?? '';
-//     //   _selectedCity = _userProfile.city ?? '';
-//     // }
-//   }
-
-//   void _handleDateSelection(String date) {
-//     setState(() {
-//       _selectedDate = date;
-//     });
-//   }
-
-//   String _formatDate(String? dateStr) {
-//     if (dateStr == null || dateStr.isEmpty) return "Not selected";
-
-//     try {
-//       final DateTime parsedDate = DateTime.parse(dateStr);
-//       return DateFormat('dd-MM-yyyy').format(parsedDate);
-//     } catch (e) {
-//       return dateStr;
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Form(
-//       key: _formKey,
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Row(
-//             children: [
-//               Flexible(
-//                 flex: 1,
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     const _FieldTitle(name: "First Name"),
-//                     const SizedBox(height: 5),
-//                     _CustomTextFormField(
-//                       hint: 'John',
-//                       controller: _firstNameController,
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//               const SizedBox(width: 10),
-//               Flexible(
-//                 flex: 1,
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     const _FieldTitle(name: "Last Name"),
-//                     const SizedBox(height: 5),
-//                     _CustomTextFormField(
-//                       hint: 'Doe',
-//                       controller: _lastNameController,
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ],
-//           ),
-//           const SizedBox(height: 23),
-//           const _FieldTitle(name: "Date of Birth"),
-//           const SizedBox(height: 5),
-//           // _DoBView(_userProfile.dateOfBirth),
-//           _DoBView(
-//             _selectedDate,
-//             onDateSelected: _handleDateSelection,
-//           ),
-//           const SizedBox(height: 23),
-
-//           // Custom styled location picker
-//           _StyledLocationPicker(
-//             selectedCountry: _selectedCountry,
-//             selectedState: _selectedState,
-//             selectedCity: _selectedCity,
-//             onCountryChanged: (value) =>
-//                 setState(() => _selectedCountry = value),
-//             onStateChanged: (value) => setState(() => _selectedState = value),
-//             onCityChanged: (value) => setState(() => _selectedCity = value),
-//           ),
-
-//           const SizedBox(height: 23),
-
-//           ElevatedButton(
-//             style: ButtonStyle(
-//               minimumSize: WidgetStateProperty.resolveWith<Size>(
-//                   (_) => const Size(double.infinity, 49)),
-//               shape: WidgetStateProperty.resolveWith<OutlinedBorder>((_) =>
-//                   RoundedRectangleBorder(
-//                       borderRadius: BorderRadius.circular(35))),
-//             ),
-//             onPressed: () {
-//               if (_formKey.currentState!.validate()) {
-//                 Provider.of<ProfileViewModel>(context, listen: false)
-//                     .updateProfile(
-//                   context: context,
-//                   firstName: _firstNameController.text,
-//                   lastName: _lastNameController.text,
-//                   dateOfBirth: _formatDate(_selectedDate),
-//                   gender: _selectedCountry,
-//                   country: _selectedCountry,
-//                   state: _selectedState,
-//                   city: _selectedCity,
-//                 );
-//                 print('Form Data:');
-//                 print('First Name: ${_firstNameController.text}');
-//                 print('Last Name: ${_lastNameController.text}');
-//                 print('Date of Birth: ${_formatDate(_selectedDate)}');
-//                 print('Country: $_selectedCountry');
-//                 print('State: $_selectedState');
-//                 print('City: $_selectedCity');
-//                 print('Email: ${_emailController.text}');
-//                 print('Phone: ${_phoneNumberController.text}');
-//               }
-//             },
-//             child: const Text(
-//               "Update",
-//               style: TextStyle(color: Colors.white),
-//             ),
-//           ),
-//           const SizedBox(height: 23),
-//           Divider(),
-//           const SizedBox(height: 23),
-//           const _FieldTitle(name: "Email Address"),
-//           const SizedBox(height: 5),
-//           _CustomTextFormField(
-//             hint: 'email',
-//             controller: _emailController,
-//           ),
-//           const SizedBox(height: 23),
-//           const _FieldTitle(name: "Phone Number"),
-//           const SizedBox(height: 5),
-//           _IntlPhoneNumberField(
-//             initialCompletePhoneNumber: _userProfile.phoneNumber,
-//             onSaved: (input) {},
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-// // fetch() {
-// //   // if(!isLoading){
-// //   fullNameController.text = AppUtils().capitalize(
-// //       '${Provider.of<ProfileProvider>(context, listen: false).firstName} ${Provider.of<ProfileProvider>(context, listen: false).lastName}');
-// //   phoneNumberController.text =
-// //       Provider.of<ProfileProvider>(context, listen: false).phoneNumber ?? '';
-// //   userNameController.text = AppUtils().capitalize(
-// //       '${Provider.of<ProfileProvider>(context, listen: false).userName}');
-// //   emailController.text =
-// //       Provider.of<ProfileProvider>(context, listen: false).email ?? '';
-// //   // }
-// // }
-
-// class _FieldTitle extends StatelessWidget {
-//   final String name;
-//   const _FieldTitle({required this.name});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Text(
-//       name,
-//       style: const TextStyle(
-//           fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black),
-//     );
-//   }
-// }
-
-// class _StyledLocationPicker extends StatelessWidget {
-//   final String selectedCountry;
-//   final String selectedState;
-//   final String selectedCity;
-//   final Function(String) onCountryChanged;
-//   final Function(String) onStateChanged;
-//   final Function(String) onCityChanged;
-
-//   const _StyledLocationPicker({
-//     required this.selectedCountry,
-//     required this.selectedState,
-//     required this.selectedCity,
-//     required this.onCountryChanged,
-//     required this.onStateChanged,
-//     required this.onCityChanged,
-//   });
-
-//   Widget _buildDropdownContainer(Widget child) {
-//     return Container(
-//       decoration: BoxDecoration(
-//         color: AppUiColor.buttonFillGrey200,
-//         borderRadius: BorderRadius.circular(9.0),
-//         border: Border.all(color: const Color(0xFFE5E5E5)),
-//       ),
-//       child: child,
-//     );
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Column(
-//       crossAxisAlignment: CrossAxisAlignment.start,
-//       children: [
-//         const _FieldTitle(name: "Location"),
-//         const SizedBox(height: 5),
-//         _buildDropdownContainer(
-//           SelectState(
-//             style: const TextStyle(
-//               fontSize: 14,
-//               fontWeight: FontWeight.w500,
-//             ),
-//             dropdownColor: AppUiColor.buttonFillGrey200,
-//             onCountryChanged: onCountryChanged,
-//             onStateChanged: onStateChanged,
-//             onCityChanged: onCityChanged,
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }
-
-// // Extension to make TextField styling consistent
-// extension TextFieldStyling on TextField {
-//   TextField styled() {
-//     return TextField(
-//       controller: controller,
-//       decoration: InputDecoration(
-//         constraints: const BoxConstraints(minHeight: 47, maxHeight: 67),
-//         filled: true,
-//         fillColor: AppUiColor.buttonFillGrey200,
-//         enabledBorder: OutlineInputBorder(
-//           borderRadius: BorderRadius.circular(9.0),
-//           borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
-//         ),
-//         focusedBorder: OutlineInputBorder(
-//           borderRadius: BorderRadius.circular(9.0),
-//           borderSide: const BorderSide(color: Colors.blue),
-//         ),
-//       ),
-//     );
-//   }
-// }
