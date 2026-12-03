@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/core/images.dart';
 
@@ -27,8 +26,7 @@ class OrderPlacedScreen extends StatelessWidget {
   });
 
   void _continueShopping(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    const HomeScreenRoute().go(context);
+    KuduNav.goHome(context);
   }
 
   @override

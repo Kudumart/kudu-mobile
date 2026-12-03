@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 /// The single way to open a screen that has no typed go_router route.
 ///
@@ -24,5 +25,16 @@ abstract class KuduNav {
     return Navigator.of(context, rootNavigator: true).pushReplacement<T, R>(
       MaterialPageRoute<T>(builder: (_) => page),
     );
+  }
+
+  /// Returns to the Home tab from anywhere.
+  ///
+  /// Screens opened with [push] sit on the root navigator outside
+  /// go_router's page list, so `go('/home')` alone can't remove them when
+  /// Home is already the router's location. Close them first, then go.
+  static void goHome(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    router?.go('/home');
   }
 }

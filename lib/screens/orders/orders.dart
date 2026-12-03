@@ -2,7 +2,6 @@ import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'widgets/order_card.dart';
-import 'package:kudu/app/routes/routes.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/home/order_list_data.dart';
@@ -89,7 +88,7 @@ class _OrderScreenState extends State<OrderScreen> {
                   message:
                       "When you check out, your orders and their delivery progress will appear here.",
                   actionLabel: "Start shopping",
-                  onAction: () => const HomeScreenRoute().go(context),
+                  onAction: () => KuduNav.goHome(context),
                 ),
               ],
             )

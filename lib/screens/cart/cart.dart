@@ -519,7 +519,7 @@ class _CartScreenState extends State<CartScreen> {
                       message:
                           "Discover verified products, live auctions and flexible installment deals across KuduMart.",
                       actionLabel: "Start shopping",
-                      onAction: () => const HomeScreenRoute().go(context),
+                      onAction: () => KuduNav.goHome(context),
                       secondaryLabel: "View saved items",
                       onSecondary: () =>
                           const BookmarkedProductsScreenRoute().push(context),

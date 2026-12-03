@@ -137,7 +137,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                       ? "Browse products"
                                       : null,
                                   onAction: () =>
-                                      const HomeScreenRoute().go(context),
+                                      KuduNav.goHome(context),
                                 ),
                               ],
                             )

@@ -2,7 +2,6 @@ import 'package:date_format/date_format.dart';
 import 'package:kudu/core/design_system/design_system.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/models/bookmarked_product.dart';
 import 'package:kudu/core/colors.dart';
 import 'package:kudu/core/images.dart';
@@ -87,7 +86,7 @@ class _BookmarkedProductsScreenState extends State<BookmarkedProductsScreen> {
                           title: "Nothing saved yet",
                           message: "Tap the bookmark on any product to keep it here for later.",
                           actionLabel: "Discover products",
-                          onAction: () => const HomeScreenRoute().go(context),
+                          onAction: () => KuduNav.goHome(context),
                         ),
                       ),
                     );

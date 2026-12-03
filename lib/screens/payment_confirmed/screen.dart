@@ -17,7 +17,7 @@ class PaymentConfirmed extends StatelessWidget {
           KuduAppBarAction(
             icon: Icons.close_rounded,
             tooltip: 'Close',
-            onPressed: () => const HomeScreenRoute().go(context),
+            onPressed: () => KuduNav.goHome(context),
           ),
         ],
       ),
@@ -33,7 +33,7 @@ class PaymentConfirmed extends StatelessWidget {
             KuduButton(
               label: "Continue shopping",
               variant: KuduButtonVariant.ghost,
-              onPressed: () => const HomeScreenRoute().go(context),
+              onPressed: () => KuduNav.goHome(context),
             ),
           ],
         ),

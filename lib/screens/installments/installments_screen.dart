@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/images.dart';
 import 'package:kudu/core/design_system/design_system.dart';
 import 'package:intl/intl.dart';
@@ -317,7 +316,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
       message:
           "Buy now and spread the cost. Choose “Pay in installments” at checkout on eligible items.",
       actionLabel: "Find eligible items",
-      onAction: () => const HomeScreenRoute().go(context),
+      onAction: () => KuduNav.goHome(context),
     );
   }
 
