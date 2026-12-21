@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/cupertino.dart';
@@ -20,6 +21,7 @@ import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/core/constants.dart';
 import 'package:kudu/core/images.dart';
 import 'package:kudu/core/utils/price_formatter.dart';
+import 'package:kudu/core/utils/december_sale.dart';
 import 'package:kudu/core/shared_widgets/country_select_dropdown.dart';
 import 'package:kudu/services/country_service.dart';
 import 'package:kudu/app/routes/routes.dart';
@@ -51,6 +53,7 @@ part 'widgets/quick_shop_products_view.dart';
 part 'widgets/home_auction_products_view.dart';
 part 'widgets/faq_and_policies_banners.dart';
 part 'widgets/personal_sections.dart';
+part 'widgets/december_sales.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -224,6 +227,7 @@ class _LowerContainer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const _DecemberSales(),
           _pad(const _Services()),
           const _YourActivity(),
           const _ContinueShopping(),

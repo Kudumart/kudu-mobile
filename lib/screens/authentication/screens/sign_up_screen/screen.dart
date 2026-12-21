@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -6,6 +7,7 @@ import 'package:intl_phone_field/phone_number.dart';
 import 'package:kudu/app/routes/routes.dart';
 import 'package:kudu/core/design_system/design_system.dart';
 import 'package:kudu/core/images.dart';
+import 'package:kudu/core/utils/referral_code.dart';
 import 'package:kudu/core/utils/input_validators.dart';
 import 'package:kudu/models/enums_and_extensions.dart';
 import 'package:kudu/providers/auth_viewmodel.dart';
@@ -28,6 +30,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _referralController = TextEditingController();
   String? _phoneNumber;
 
   late UserType _userType = widget.userType == UserType.vendor
@@ -40,6 +43,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _passwordController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
+    _referralController.dispose();
     super.dispose();
   }
 
@@ -71,6 +75,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       lastName: _lastNameController.text.trim(),
       phoneNumber: _phoneNumber!,
       userType: _userType,
+      referralCode: _referralController.text,
     );
   }
 
@@ -224,6 +229,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
               },
             ),
             const SizedBox(height: KuduSpacing.md),
+
+            // Vendors signed up by a KuduMart field rep enter the rep's code.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              child: _userType == UserType.vendor
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: KuduSpacing.md),
+                      child: KuduTextField(
+                        hint: "Referral code (optional)",
+                        helperText: "Signed up by a KuduMart rep? Enter their code.",
+                        controller: _referralController,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          referralCodeFormatter,
+                          LengthLimitingTextInputFormatter(30),
+                        ],
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
 
             KuduButton(
               label: "Create account",

@@ -1737,11 +1737,45 @@ class HomeViewModel extends ChangeNotifier {
     return 0.0;
   }
 
+  Future<Map<String, dynamic>?> validateCoupon({
+    required BuildContext context,
+    required String code,
+    List<String>? cartItemIds,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse("${ApiEndpoint.baseUrl}/api/user/coupons/validate"),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          'Authorization': token,
+        },
+        body: jsonEncode({
+          "code": code.trim().toUpperCase(),
+          if (cartItemIds != null && cartItemIds.isNotEmpty) "cartItemIds": cartItemIds,
+        }),
+      );
+      final json = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json['data'] is Map<String, dynamic>
+            ? json['data'] as Map<String, dynamic>
+            : (json as Map<String, dynamic>);
+      } else {
+        final msg = json['message']?.toString() ?? "Invalid coupon code";
+        return {"_error": msg};
+      }
+    } catch (e) {
+      debugPrint("validateCoupon error: $e");
+      return {"_error": "Could not validate coupon. Please try again."};
+    }
+  }
+
   Future<Map<String, dynamic>?> prepareCheckoutNaira({
     BuildContext? context,
     String deliveryMethod = 'delivery',
     List<String>? cartItemIds,
     bool useWallet = false,
+    String? couponCode,
   }) async {
     try {
       final response = await http.post(
@@ -1756,6 +1790,7 @@ class HomeViewModel extends ChangeNotifier {
           "useWallet": useWallet,
           "isMobile": true,
           if (cartItemIds != null && cartItemIds.isNotEmpty) "cartItemIds": cartItemIds,
+          if (couponCode != null && couponCode.trim().isNotEmpty) "couponCode": couponCode.trim().toUpperCase(),
         }),
       );
       final json = jsonDecode(response.body);
@@ -1780,6 +1815,7 @@ class HomeViewModel extends ChangeNotifier {
     String deliveryMethod = 'delivery',
     bool useWallet = false,
     List<String>? cartItemIds,
+    String? couponCode,
   }) async {
     try {
       var response = await http.post(
@@ -1795,6 +1831,7 @@ class HomeViewModel extends ChangeNotifier {
           "deliveryMethod": deliveryMethod,
           "useWallet": useWallet,
           if (cartItemIds != null && cartItemIds.isNotEmpty) "cartItemIds": cartItemIds,
+          if (couponCode != null && couponCode.trim().isNotEmpty) "couponCode": couponCode.trim().toUpperCase(),
         }),
       );
 
@@ -1904,6 +1941,7 @@ class HomeViewModel extends ChangeNotifier {
     required bool isPickup,
     required double deliveryFee,
     required double productCharges,
+    String? couponCode,
   }) async {
     try {
       final response = await http.post(
@@ -1918,6 +1956,7 @@ class HomeViewModel extends ChangeNotifier {
           "deliveryOption": isPickup ? "store" : "customer",
           "deliveryFee": isPickup ? 0 : deliveryFee,
           "productCharges": productCharges,
+          if (couponCode != null && couponCode.trim().isNotEmpty) "couponCode": couponCode.trim().toUpperCase(),
         }),
       );
       if (response.statusCode == 200 || response.statusCode == 201) {

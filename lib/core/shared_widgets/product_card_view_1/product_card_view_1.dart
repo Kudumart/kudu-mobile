@@ -17,6 +17,7 @@ import '../bookmark_button.dart';
 import '../product_condition.dart';
 import '../../../app/locator.dart';
 import '../../../services/country_service.dart';
+import '../../utils/december_sale.dart';
 
 part 'sub_widgets/image_view.dart';
 part 'sub_widgets/add_button.dart';
@@ -84,11 +85,20 @@ class ProductCardView1 extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: ImageView(
-                  imageUrls: productImages,
-                  status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
-                  product: product,
-                  showVerifiedStatus: showVerifiedStatus,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ImageView(
+                        imageUrls: productImages,
+                        status: product.condition?.toProductCondition ?? ProductCondition.brandNew,
+                        product: product,
+                        showVerifiedStatus: showVerifiedStatus,
+                      ),
+                    ),
+                    // Under the photo, so it doesn't cover the photo count or save button.
+                    if (showDecemberTag) _DecemberSaleBand(percent: discountPercent(product)),
+                  ],
                 ),
               ),
             ),
@@ -154,6 +164,10 @@ class ProductCardView1 extends StatelessWidget {
     return format.format(num.tryParse(product.discountPrice ?? "") ?? 0);
   }
 
+  /// Slashed, in-stock, non-auction products are tagged during December.
+  bool get showDecemberTag =>
+      hasDiscount() && !product.isSoldOut && !product.isAuction && isDecemberSale();
+
   bool hasDiscount(){
     if (overridePrice != null) return false;
     final disc = num.tryParse(product.discountPrice ?? "") ?? 0;
@@ -194,5 +208,53 @@ class ProductCardView1 extends StatelessWidget {
     }catch(_){
       return "Not Available";
     }
+  }
+}
+
+/// "December Sale  -40%" band across the bottom of the product image.
+class _DecemberSaleBand extends StatelessWidget {
+  final int percent;
+  const _DecemberSaleBand({required this.percent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [
+          Color(0xEB101C33),
+          Color(0xDB1C2E52),
+          Color(0xE6F36B31),
+        ], stops: [0, 0.6, 1]),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.card_giftcard_rounded, size: 11, color: Color(0xFFFFC56B)),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              "DECEMBER SALE",
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: KuduTypography.labelMedium.copyWith(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          if (percent > 0)
+            Text(
+              "-$percent%",
+              style: KuduTypography.labelMedium.copyWith(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFFFFC56B),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

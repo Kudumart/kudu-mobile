@@ -45,6 +45,62 @@ class _CartScreenState extends State<CartScreen> {
   List<Map<String, dynamic>> cartCharges = [];
   bool isPod = false;
 
+  // CRM Coupon
+  final TextEditingController _couponController = TextEditingController();
+  String? appliedCouponCode;
+  double couponDiscount = 0.0;
+  bool validatingCoupon = false;
+  String? couponError;
+
+  @override
+  void dispose() {
+    _couponController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyCoupon() async {
+    final code = _couponController.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => couponError = "Please enter a coupon code.");
+      return;
+    }
+    setState(() {
+      validatingCoupon = true;
+      couponError = null;
+    });
+    final res = await provider.validateCoupon(context: context, code: code);
+    if (!mounted) return;
+    if (res == null || res['_error'] != null) {
+      setState(() {
+        validatingCoupon = false;
+        appliedCouponCode = null;
+        couponDiscount = 0.0;
+        couponError = res?['_error']?.toString() ?? "Invalid coupon code.";
+      });
+      return;
+    }
+    final discount = (num.tryParse('${res['discountAmount'] ?? 0}') ?? 0).toDouble();
+    setState(() {
+      validatingCoupon = false;
+      appliedCouponCode = res['code']?.toString() ?? code;
+      couponDiscount = discount;
+      couponError = null;
+    });
+    AppUiOverlay().showSuccessSnackbarMessage(
+      context,
+      message: "Coupon $appliedCouponCode applied! Saved ${_formatMoney(discount)}",
+    );
+  }
+
+  void _removeCoupon() {
+    _couponController.clear();
+    setState(() {
+      appliedCouponCode = null;
+      couponDiscount = 0.0;
+      couponError = null;
+    });
+  }
+
   bool get isNairaCart => currency == '₦' || currency == '#';
   bool get podEnabled => podConfig?['enabled'] == true && isNairaCart;
   double get podFee =>
@@ -80,8 +136,16 @@ class _CartScreenState extends State<CartScreen> {
     return total;
   }
 
-  double get podTotal =>
-      itemsSubtotal + productCharges + effectiveDeliveryFee + podFee;
+  double get effectiveCouponDiscount {
+    if (isLayaway || appliedCouponCode == null || couponDiscount <= 0) return 0.0;
+    final gross = itemsSubtotal + effectiveDeliveryFee;
+    return couponDiscount > gross ? gross : couponDiscount;
+  }
+
+  double get podTotal {
+    final raw = itemsSubtotal + productCharges + effectiveDeliveryFee + podFee - effectiveCouponDiscount;
+    return raw > 0 ? raw : 0.0;
+  }
 
   /// Why POD can't be used for this cart (null when it can).
   String? get podBlockReason {
@@ -210,7 +274,8 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   double get orderTotal {
-    return itemsSubtotal + effectiveDeliveryFee;
+    final raw = itemsSubtotal + effectiveDeliveryFee - effectiveCouponDiscount;
+    return raw > 0 ? raw : 0.0;
   }
 
   double get totalPrice => itemsSubtotal;
@@ -322,6 +387,7 @@ class _CartScreenState extends State<CartScreen> {
           isPickup: deliveryMethod == 'pickup',
           deliveryFee: effectiveDeliveryFee,
           productCharges: productCharges,
+          couponCode: appliedCouponCode,
         );
         AppUiOverlay.dismissLoadingIndicator();
         if (ok && mounted) {
@@ -418,6 +484,7 @@ class _CartScreenState extends State<CartScreen> {
           context: context,
           deliveryMethod: deliveryMethod,
           useWallet: useWallet,
+          couponCode: appliedCouponCode,
         );
 
         AppUiOverlay.dismissLoadingIndicator();
@@ -442,6 +509,7 @@ class _CartScreenState extends State<CartScreen> {
             reference: refId,
             deliveryMethod: deliveryMethod,
             useWallet: useWallet,
+            couponCode: appliedCouponCode,
           );
           AppUiOverlay.dismissLoadingIndicator();
           if (res && mounted) {
@@ -466,6 +534,7 @@ class _CartScreenState extends State<CartScreen> {
               reference: payResult.reference!,
               deliveryMethod: deliveryMethod,
               useWallet: useWallet,
+              couponCode: appliedCouponCode,
             );
             AppUiOverlay.dismissLoadingIndicator();
             if (res && mounted) {
@@ -865,6 +934,115 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                         ],
 
+                        if (isNairaCart && !isLayaway) ...[
+                          const SizedBox(height: 14),
+                          _sectionCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.local_offer_outlined,
+                                        size: 16, color: KuduColors.primary),
+                                    const SizedBox(width: 6),
+                                    Text("Have a coupon code?",
+                                        style: KuduTypography.titleMedium),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                if (appliedCouponCode != null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: KuduColors.success.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            "$appliedCouponCode (−${_formatMoney(effectiveCouponDiscount)})",
+                                            style: KuduTypography.titleMedium
+                                                .copyWith(color: KuduColors.success),
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: _removeCoupon,
+                                          child: const Icon(Icons.close,
+                                              size: 18, color: KuduColors.success),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _couponController,
+                                          textCapitalization:
+                                              TextCapitalization.characters,
+                                          onChanged: (_) {
+                                            if (couponError != null) {
+                                              setState(() => couponError = null);
+                                            }
+                                          },
+                                          decoration: InputDecoration(
+                                            hintText: "Enter coupon code",
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 11),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              borderSide: const BorderSide(
+                                                  color: KuduColors.border),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      ElevatedButton(
+                                        onPressed: validatingCoupon
+                                            ? null
+                                            : _applyCoupon,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: KuduColors.navy,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 12),
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8)),
+                                        ),
+                                        child: validatingCoupon
+                                            ? const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white),
+                                              )
+                                            : const Text("Apply"),
+                                      ),
+                                    ],
+                                  ),
+                                if (couponError != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    couponError!,
+                                    style: KuduTypography.bodySmall
+                                        .copyWith(color: Colors.red.shade700),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 22),
                         _stepTitle(isInstallmentEligible || podEnabled ? 3 : 2, "Order summary"),
                         const SizedBox(height: 10),
@@ -892,6 +1070,12 @@ class _CartScreenState extends State<CartScreen> {
                                 KuduInfoRow(
                                   label: "Pay on delivery fee",
                                   value: _formatMoney(podFee),
+                                ),
+                              if (effectiveCouponDiscount > 0)
+                                KuduInfoRow(
+                                  label: "Coupon ($appliedCouponCode)",
+                                  value: "− ${_formatMoney(effectiveCouponDiscount)}",
+                                  valueColor: KuduColors.success,
                                 ),
                               if (useWallet && walletDeduction > 0)
                                 KuduInfoRow(

@@ -14,6 +14,7 @@ import 'package:kudu/core/services/profile_service.dart';
 import 'package:kudu/core/services/utility_storage_service.dart';
 import 'package:kudu/core/shared_widgets/overlay/overlay.dart';
 import 'package:kudu/core/strings.dart';
+import 'package:kudu/core/utils/referral_code.dart';
 import 'package:kudu/data/api/endpoints.dart';
 import 'package:kudu/data/api/model_error.dart';
 import 'package:kudu/models/currency_model.dart';
@@ -35,7 +36,10 @@ class AuthViewmodel extends ChangeNotifier {
     required String lastName,
     required String phoneNumber,
     required UserType userType,
+    String? referralCode,
   }) async {
+    // Only vendors can be credited to a field rep, and only when a code was entered.
+    final code = normalizeReferralCode(referralCode);
     try {
       AppUiOverlay.showLoadingIndicator(context);
       notifyListeners();
@@ -57,6 +61,7 @@ class AuthViewmodel extends ChangeNotifier {
               "firstName": firstName.trim(),
               "lastName": lastName.trim(),
               "phoneNumber": phoneNumber.trim(),
+              if (userType == UserType.vendor && code.isNotEmpty) "referralCode": code,
             }),
           )
           .timeout(const Duration(seconds: 60));
